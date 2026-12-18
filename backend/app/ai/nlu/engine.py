@@ -12,6 +12,7 @@ import joblib
 import numpy as np
 
 from app.ai.nlu.entity_extractor import detect_language, extract_entities
+from app.ai.nlu.spoken_normalizer import is_spoken_negative, normalize_spoken_text
 from app.core.config import SHAWN_ROOT, get_settings
 
 
@@ -123,7 +124,7 @@ class ShawnNLUEngine:
         known_institutions: list[str] | None = None,
     ) -> NLUResult:
         bundle = self._ensure_loaded()
-        cleaned = text.strip()
+        cleaned = normalize_spoken_text(text)
         language = detect_language(cleaned, default=preferred_language or "en")
         entities = extract_entities(
             cleaned,
@@ -183,6 +184,9 @@ class ShawnNLUEngine:
         elif has_reminder_view_cue and not has_pay_verb:
             intent = "VIEW_REMINDERS"
             confidence = max(confidence, 0.78)
+        elif is_spoken_negative(cleaned):
+            intent = "CANCEL_PAYMENT_REQUEST"
+            confidence = max(confidence, 0.86)
         elif has_inquiry_cue and not has_pay_verb and intent.startswith("PAY_"):
             if any(k in low_text for k in ("all ", "bills", "ose", "mabhiri", "zvikwereti", "wonke", "zonke", "amabhili", "izikwelede")):
                 intent = "VIEW_OUTSTANDING_BILLS"

@@ -36,6 +36,7 @@ MESSAGES: dict[str, dict[str, str]] = {
         "choose_school": "Which school or university would you like to pay fees for?\n{lines}\nReply with the school name (NUST, UZ, Bindura University, MSU, or Arundel).",
         "ask_zesa_meter": "Please enter your ZESA meter/account number (e.g. 14253647586) to validate before payment.",
         "how_much_pay": "How much would you like to pay?",
+        "pin_required_voice": "Voice confirmation cannot execute a payment on its own. Your summary for {amt} {ccy} to {inst} is ready — please enter your 4-digit payment PIN to authorize.",
     },
     "sn": {
         "clarify_fallback": "Ndapota tsanangurai zvakajeka kuti munoda kubhadhara kana kutarisa chii?",
@@ -69,6 +70,7 @@ MESSAGES: dict[str, dict[str, str]] = {
         "choose_school": "Ndechipi chikoro kana yunivhesiti yamunoda kubhadharira mari yechikoro?\n{lines}\nNyorai zita rechikoro (NUST, UZ, Bindura University, MSU, kana Arundel).",
         "ask_zesa_meter": "Ndapota ipai nhamba yemita yenyu yeZESA (semuenzaniso 14253647586) kuti tiisimbise tisati tabhadhara.",
         "how_much_pay": "Munoda kubhadhara marii?",
+        "pin_required_voice": "Izwi chete harikwanisi kubvisa mari. Bhadharo renyu re {amt} {ccy} ku {inst} rakagadzirira — ndapota isai PIN yenyu kuti mutendere.",
     },
     "nd": {
         "clarify_fallback": "Sicela ucacise ukuthi ufuna ukubhadala noma ukuhlola yiphi i-akhawunti.",
@@ -102,6 +104,7 @@ MESSAGES: dict[str, dict[str, str]] = {
         "choose_school": "Yisiphi isikolo noma iyunivesithi ofuna ukusibhadalela imali yesikolo?\n{lines}\nPhendula ngebizo lesikolo (NUST, UZ, Bindura University, MSU, noma Arundel).",
         "ask_zesa_meter": "Sicela unikeze inombolo yemitha yakho ye-ZESA (isibonelo 14253647586) ukuze siyiqinisekise ngaphambi kokubhadala.",
         "how_much_pay": "Ufuna ukubhadala malini?",
+        "pin_required_voice": "Ilizwi lodwa ngeke likhiphe imali. Ukubhadala kwakho kwe {amt} {ccy} ku {inst} sekulungile — sicela ufake i-PIN yakho yezinombolo ezi-4 ukuze uqinisekise.",
     },
 }
 

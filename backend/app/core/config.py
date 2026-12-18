@@ -66,9 +66,9 @@ class Settings(BaseSettings):
     ai_confidence_threshold: float = 0.62
     ai_clarification_threshold: float = 0.45
     voice_stt_backend: Literal["vosk", "nemo", "wav2vec2", "local_hybrid"] = "local_hybrid"
-    voice_tts_backend: Literal["piper", "local_synth"] = "local_synth"
+    voice_tts_backend: Literal["piper", "windows_sapi", "local_synth"] = "local_synth"
     voice_sample_rate: int = 16000
-    vosk_model_path: str = ""
+    vosk_model_path: str = str((SHAWN_ROOT / "ml" / "models" / "vosk" / "vosk-model-small-en-us-0.15").as_posix())
     piper_model_path: str = ""
 
     # Payment Engine

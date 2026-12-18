@@ -205,6 +205,8 @@ export function VoiceAssistantPanel({ token, catalog, onPaymentCompleted }: Voic
   const [turns, setTurns] = useState<ChatTurn[]>([{ role: "assistant", text: UI_COPY.en.welcome }]);
   const [isRecording, setIsRecording] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
+  const [liveTranscript, setLiveTranscript] = useState("");
+  const [voiceOutputEnabled, setVoiceOutputEnabled] = useState(true);
   const [pendingAuth, setPendingAuth] = useState<PendingAuthSummary | null>(null);
   const [pin, setPin] = useState("");
   const [mfaCode, setMfaCode] = useState("");
@@ -228,10 +230,12 @@ export function VoiceAssistantPanel({ token, catalog, onPaymentCompleted }: Voic
   const [guidedError, setGuidedError] = useState<string | null>(null);
 
   const audioCtxRef = useRef<AudioContext | null>(null);
+  const captureSampleRateRef = useRef<number>(16000);
   const chunksRef = useRef<Float32Array[]>([]);
   const streamRef = useRef<MediaStream | null>(null);
   const speechTranscriptRef = useRef<string>("");
   const recognitionRef = useRef<unknown>(null);
+  const activeAudioRef = useRef<HTMLAudioElement | null>(null);
 
   const copy = UI_COPY[language];
 
@@ -358,12 +362,35 @@ export function VoiceAssistantPanel({ token, catalog, onPaymentCompleted }: Voic
     });
   };
 
-  const speakAudioBase64 = (b64?: string, fallbackText?: string) => {
-    if (b64) {
+  const stopSpeechPlayback = () => {
+    if (activeAudioRef.current) {
+      activeAudioRef.current.pause();
+      activeAudioRef.current = null;
+    }
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+  };
+
+  const speakResponse = (fallbackText?: string, b64?: string, ttsBackend?: string) => {
+    if (!voiceOutputEnabled) return;
+    stopSpeechPlayback();
+    const isRealServerSpeech = ttsBackend === "windows_sapi_tts" || ttsBackend === "piper_tts";
+    if (b64 && isRealServerSpeech) {
       const audio = new Audio(`data:audio/wav;base64,${b64}`);
-      audio.play().catch(() => {});
-    } else if (fallbackText && typeof window !== "undefined" && "speechSynthesis" in window) {
+      activeAudioRef.current = audio;
+      audio.play().catch(() => {
+        if (fallbackText && typeof window !== "undefined" && "speechSynthesis" in window) {
+          const utt = new SpeechSynthesisUtterance(fallbackText);
+          utt.lang = language === "en" ? "en-US" : "en-ZA";
+          window.speechSynthesis.speak(utt);
+        }
+      });
+      return;
+    }
+    if (fallbackText && typeof window !== "undefined" && "speechSynthesis" in window) {
       const utt = new SpeechSynthesisUtterance(fallbackText);
+      utt.lang = language === "en" ? "en-US" : "en-ZA";
       window.speechSynthesis.speak(utt);
     }
   };
@@ -377,6 +404,7 @@ export function VoiceAssistantPanel({ token, catalog, onPaymentCompleted }: Voic
     try {
       const res = await apiFetch<{
         conversation_id: string;
+        workflow_state?: string;
         reply: string;
         intent: string;
         confidence: number;
@@ -409,8 +437,11 @@ export function VoiceAssistantPanel({ token, catalog, onPaymentCompleted }: Voic
       if (res.pending_authorization) {
         setPendingAuth(res.pending_authorization);
         setAuthError(null);
+      } else if (res.workflow_state === "CANCELLED") {
+        setPendingAuth(null);
+        setPin("");
       }
-      speakAudioBase64(undefined, res.reply);
+      speakResponse(res.reply);
     } catch (err) {
       setTurns((prev) => [
         ...prev,
@@ -424,44 +455,83 @@ export function VoiceAssistantPanel({ token, catalog, onPaymentCompleted }: Voic
   const toggleRecording = async () => {
     if (!isRecording) {
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        // Barge-in: stop assistant audio playback immediately when user taps mic
+        stopSpeechPlayback();
+        setLiveTranscript("");
+
+        const stream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true,
+          },
+        });
         streamRef.current = stream;
         const AudioCtx =
           window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-        const ctx = new AudioCtx({ sampleRate: 16000 });
+        const ctx = new AudioCtx();
         audioCtxRef.current = ctx;
+        captureSampleRateRef.current = ctx.sampleRate || 16000;
         const source = ctx.createMediaStreamSource(stream);
         const processor = ctx.createScriptProcessor(4096, 1, 1);
+        const silentGain = ctx.createGain();
+        silentGain.gain.value = 0;
         chunksRef.current = [];
         processor.onaudioprocess = (ev) => {
           chunksRef.current.push(new Float32Array(ev.inputBuffer.getChannelData(0)));
         };
         source.connect(processor);
-        processor.connect(ctx.destination);
+        processor.connect(silentGain);
+        silentGain.connect(ctx.destination);
 
         speechTranscriptRef.current = "";
+        type SpeechRecInstance = {
+          lang: string;
+          continuous: boolean;
+          interimResults: boolean;
+          onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+          onerror: ((e: { error?: string }) => void) | null;
+          onend: (() => void) | null;
+          start: () => void;
+          stop: () => void;
+        };
         const SpeechRec =
-          (window as unknown as { SpeechRecognition?: new () => unknown; webkitSpeechRecognition?: new () => unknown })
+          (window as unknown as { SpeechRecognition?: new () => SpeechRecInstance; webkitSpeechRecognition?: new () => SpeechRecInstance })
             .SpeechRecognition ||
-          (window as unknown as { webkitSpeechRecognition?: new () => unknown }).webkitSpeechRecognition;
+          (window as unknown as { webkitSpeechRecognition?: new () => SpeechRecInstance }).webkitSpeechRecognition;
+
         if (SpeechRec) {
-          const rec = new SpeechRec() as {
-            lang: string;
-            continuous: boolean;
-            onresult: (e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void;
-            start: () => void;
-          };
-          rec.lang = language === "sn" ? "sn-ZW" : language === "nd" ? "nd-ZW" : "en-US";
+          const rec = new SpeechRec();
+          // Use Southern African English (en-ZA) for sn/nd so browser WebSpeech stays active instead of failing language-not-supported,
+          // while Shawn's backend multilingual NLU classifies English, ChiShona, and isiNdebele cleanly.
+          rec.lang = language === "en" ? "en-US" : "en-ZA";
           rec.continuous = true;
+          rec.interimResults = true;
           rec.onresult = (event) => {
             const parts: string[] = [];
             for (let i = 0; i < event.results.length; i++) {
               parts.push(event.results[i][0].transcript);
             }
-            speechTranscriptRef.current = parts.join(" ");
+            const combined = parts.join(" ").trim();
+            speechTranscriptRef.current = combined;
+            setLiveTranscript(combined);
           };
-          rec.start();
-          recognitionRef.current = rec;
+          rec.onerror = (ev) => {
+            if (ev?.error === "language-not-supported" && rec.lang !== "en-US") {
+              rec.lang = "en-US";
+              try {
+                rec.start();
+              } catch {
+                // Backend offline Vosk STT still transcribes the captured WAV audio
+              }
+            }
+          };
+          try {
+            rec.start();
+            recognitionRef.current = rec;
+          } catch {
+            recognitionRef.current = null;
+          }
         }
         setIsRecording(true);
       } catch {
@@ -476,7 +546,27 @@ export function VoiceAssistantPanel({ token, catalog, onPaymentCompleted }: Voic
     setIsRecording(false);
     setIsBusy(true);
     try {
-      (recognitionRef.current as { stop?: () => void } | null)?.stop?.();
+      const activeRec = recognitionRef.current as {
+        onend?: (() => void) | null;
+        stop?: () => void;
+      } | null;
+      if (activeRec?.stop) {
+        await new Promise<void>((resolve) => {
+          const timer = setTimeout(resolve, 600);
+          activeRec.onend = () => {
+            clearTimeout(timer);
+            resolve();
+          };
+          try {
+            activeRec.stop?.();
+          } catch {
+            clearTimeout(timer);
+            resolve();
+          }
+        });
+      }
+      recognitionRef.current = null;
+
       streamRef.current?.getTracks().forEach((t) => t.stop());
       await audioCtxRef.current?.close();
 
@@ -487,17 +577,22 @@ export function VoiceAssistantPanel({ token, catalog, onPaymentCompleted }: Voic
         merged.set(c, offset);
         offset += c.length;
       }
-      const wavBlob = encodeFloat32ToWavBlob(merged, 16000);
+      const wavBlob = encodeFloat32ToWavBlob(merged, captureSampleRateRef.current, 16000);
       const form = new FormData();
       form.append("audio", wavBlob, "voice-command.wav");
       form.append("language", language);
       if (conversationId) form.append("conversation_id", conversationId);
-      if (speechTranscriptRef.current) form.append("transcript_hint", speechTranscriptRef.current);
+      if (speechTranscriptRef.current.trim()) {
+        form.append("transcript_hint", speechTranscriptRef.current.trim());
+      }
 
       const res = await apiFetch<{
         conversation_id?: string;
+        workflow_state?: string;
         transcript: string;
         speech_confidence: number;
+        stt_backend?: string;
+        tts_backend?: string;
         reply: string;
         intent?: string;
         confidence?: number;
@@ -510,6 +605,7 @@ export function VoiceAssistantPanel({ token, catalog, onPaymentCompleted }: Voic
         body: form,
       });
 
+      setLiveTranscript("");
       if (res.conversation_id) setConversationId(res.conversation_id);
       if (res.transcript) {
         setTurns((prev) => [...prev, { role: "user", text: `🎤 "${res.transcript}"` }]);
@@ -526,9 +622,14 @@ export function VoiceAssistantPanel({ token, catalog, onPaymentCompleted }: Voic
       ]);
       if (res.pending_authorization) {
         setPendingAuth(res.pending_authorization);
+        setAuthError(null);
+      } else if (res.workflow_state === "CANCELLED") {
+        setPendingAuth(null);
+        setPin("");
       }
-      speakAudioBase64(res.tts_audio_base64, res.reply);
+      speakResponse(res.reply, res.tts_audio_base64, res.tts_backend);
     } catch (err) {
+      setLiveTranscript("");
       setTurns((prev) => [
         ...prev,
         { role: "assistant", text: err instanceof Error ? err.message : "Voice processing failed." },
@@ -652,6 +753,21 @@ export function VoiceAssistantPanel({ token, catalog, onPaymentCompleted }: Voic
         <p className="mt-3 text-sm font-semibold text-emerald-200">
           {isRecording ? copy.micListening : copy.micIdle}
         </p>
+        {isRecording && liveTranscript && (
+          <p className="mt-1.5 max-w-md rounded-lg bg-[#0d2722] px-3 py-1 text-center text-xs text-amber-200">
+            &ldquo;{liveTranscript}&rdquo;
+          </p>
+        )}
+        <button
+          type="button"
+          onClick={() => {
+            if (voiceOutputEnabled) stopSpeechPlayback();
+            setVoiceOutputEnabled((v) => !v);
+          }}
+          className="mt-1.5 text-[11px] text-emerald-400/80 hover:text-emerald-300 underline"
+        >
+          {voiceOutputEnabled ? "Voice replies: On (click to mute)" : "Voice replies: Muted (click to unmute)"}
+        </button>
 
         {/* Guided Payment Option Pills */}
         <div className="mt-4 flex flex-wrap justify-center gap-2.5">

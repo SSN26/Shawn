@@ -359,3 +359,69 @@ def test_multiturn_context_and_voice_endpoint(client):
     )
     assert wa.status_code == 200
     assert wa.json()["intent"] == "SCHEDULE_REMINDER"
+
+
+def test_spoken_nlu_normalization_and_real_vosk_stt_without_hint(client):
+    from app.ai.nlu.spoken_normalizer import normalize_account_input, normalize_spoken_text
+    from app.voice.tts import WindowsSAPITTSEngine
+
+    # 1. Spoken homophones, EN/SN/ND number words, and spaced IDs
+    assert "20" in normalize_spoken_text("by electricity worth twenty dollars")
+    assert "buy electricity" in normalize_spoken_text("by electricity worth twenty dollars").lower()
+    assert "NUST-2026-001" in normalize_spoken_text("nust 2026 001")
+    assert "14253647586" in normalize_spoken_text("1425 3647 586")
+    assert normalize_account_input("nust two zero two six zero zero one") == "NUST-2026-001"
+    assert normalize_account_input("b n d 100 100") == "BND-100100"
+
+    en_spoken = nlu_engine.understand("by electricity worth twenty dollars for meter 1425 3647 586")
+    assert en_spoken.intent == "PAY_ELECTRICITY"
+    assert en_spoken.entities["amount"] == "20.00"
+    assert en_spoken.entities["meter_number"] == "14253647586"
+
+    sn_num = nlu_engine.understand("Bhadhara makumi mashanu", preferred_language="sn")
+    assert sn_num.entities["amount"] == "50.00"
+
+    nd_num = nlu_engine.understand("Bhadala amashumi amabili", preferred_language="nd")
+    assert nd_num.entities["amount"] == "20.00"
+
+    # 2. Multi-turn spoken student fees flow + spoken "yes confirm" keeps PIN gate + spoken "no" cancels
+    headers = auth_headers(client, "tendai.moyo@shawn.local", "ShawnCitizen2026!")
+    g1 = client.post("/api/v1/ai/chat", headers=headers, json={"message": "Pay school fees"}).json()
+    conv = g1["conversation_id"]
+    g2 = client.post("/api/v1/ai/chat", headers=headers, json={"message": "NUST", "conversation_id": conv}).json()
+    assert g2["workflow_state"] == "COLLECTING_SLOTS"
+    g3 = client.post(
+        "/api/v1/ai/chat",
+        headers=headers,
+        json={"message": "nust two zero two six zero zero one", "conversation_id": conv},
+    ).json()
+    assert "NUST-2026-001" in g3["reply"]
+
+    g4 = client.post("/api/v1/ai/chat", headers=headers, json={"message": "two hundred", "conversation_id": conv}).json()
+    assert g4["workflow_state"] == "AWAITING_AUTHORIZATION"
+    assert g4["pending_authorization"]["amount"] == "200.00"
+
+    # Voice affirmation must NEVER bypass PIN
+    g5 = client.post("/api/v1/ai/chat", headers=headers, json={"message": "yes confirm", "conversation_id": conv}).json()
+    assert g5["workflow_state"] == "AWAITING_AUTHORIZATION"
+    assert "PIN" in g5["reply"]
+
+    g6 = client.post("/api/v1/ai/chat", headers=headers, json={"message": "no", "conversation_id": conv}).json()
+    assert g6["workflow_state"] == "CANCELLED"
+
+    # 3. Genuine acoustic roundtrip WITHOUT transcript_hint: synthesize speech WAV -> POST /voice/interact -> Vosk decodes
+    tts_sample = WindowsSAPITTSEngine().synthesize("Check my council rates", language="en")
+    if tts_sample.backend_name == "windows_sapi_tts":
+        vr = client.post(
+            "/api/v1/voice/interact",
+            headers=headers,
+            files={"audio": ("spoken.wav", tts_sample.audio_wav_bytes, "audio/wav")},
+            data={"language": "en"},
+        )
+        assert vr.status_code == 200, vr.text
+        vd = vr.json()
+        assert vd["stt_backend"] == "vosk_offline_kaldi"
+        assert "council" in vd["transcript"].lower() or "rates" in vd["transcript"].lower()
+        assert vd["intent"] in ("CHECK_BALANCE", "VIEW_OUTSTANDING_BILLS")
+        assert vd["voice_biometrics_sufficient_for_payment"] is False
+

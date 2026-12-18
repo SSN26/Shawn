@@ -22,3 +22,6 @@ dist/
 
 # Consented real-world capture logs
 ml/datasets/consented/*.jsonl
+
+# Offline Vosk acoustic weights (downloaded via ml/scripts/download_vosk_model.py)
+ml/models/vosk/

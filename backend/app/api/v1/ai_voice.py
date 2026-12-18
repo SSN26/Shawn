@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, W
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.ai.nlu.spoken_normalizer import normalize_spoken_text
 from app.ai.orchestrator.agent import agent_orchestrator
 from app.api.deps import enforce_rate_limit, get_current_user
 from app.core.database import SessionLocal, get_db
@@ -131,11 +132,13 @@ async def voice_interact(
             "voice_biometrics_sufficient_for_payment": VOICE_BIOMETRICS_SUFFICIENT_FOR_PAYMENT,
         }
 
+    cleaned_transcript = normalize_spoken_text(stt_res.transcript) or stt_res.transcript
+
     t1 = time.perf_counter()
     orch_out = agent_orchestrator.handle_message(
         db,
         user=current_user,
-        text=stt_res.transcript,
+        text=cleaned_transcript,
         conversation_id=conversation_id,
         channel="voice",
         modality="voice",
@@ -150,7 +153,7 @@ async def voice_interact(
 
     return {
         **orch_out,
-        "transcript": stt_res.transcript,
+        "transcript": cleaned_transcript,
         "speech_confidence": stt_res.speech_confidence,
         "stt_backend": stt_res.backend_name,
         "vad": {

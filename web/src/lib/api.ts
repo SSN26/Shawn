@@ -31,9 +31,29 @@ export async function apiFetch<T>(
   return (await res.json()) as T;
 }
 
-/** Encode Float32 PCM audio samples into 16-bit mono RIFF WAV Blob for Shawn's self-hosted STT pipeline. */
-export function encodeFloat32ToWavBlob(samples: Float32Array, sampleRate = 16000): Blob {
-  const buffer = new ArrayBuffer(44 + samples.length * 2);
+/** Resample Float32 audio to targetSampleRate (16kHz) and encode as 16-bit mono RIFF WAV Blob. */
+export function encodeFloat32ToWavBlob(
+  samples: Float32Array,
+  inputSampleRate = 16000,
+  targetSampleRate = 16000
+): Blob {
+  let outputSamples = samples;
+  if (inputSampleRate > 0 && inputSampleRate !== targetSampleRate && samples.length > 0) {
+    const ratio = inputSampleRate / targetSampleRate;
+    const newLength = Math.max(1, Math.round(samples.length / ratio));
+    const resampled = new Float32Array(newLength);
+    for (let i = 0; i < newLength; i++) {
+      const pos = i * ratio;
+      const idx = Math.floor(pos);
+      const frac = pos - idx;
+      const s0 = samples[idx] ?? 0;
+      const s1 = samples[Math.min(idx + 1, samples.length - 1)] ?? s0;
+      resampled[i] = s0 + (s1 - s0) * frac;
+    }
+    outputSamples = resampled;
+  }
+
+  const buffer = new ArrayBuffer(44 + outputSamples.length * 2);
   const view = new DataView(buffer);
 
   const writeStr = (offset: number, str: string) => {
@@ -41,22 +61,22 @@ export function encodeFloat32ToWavBlob(samples: Float32Array, sampleRate = 16000
   };
 
   writeStr(0, "RIFF");
-  view.setUint32(4, 36 + samples.length * 2, true);
+  view.setUint32(4, 36 + outputSamples.length * 2, true);
   writeStr(8, "WAVE");
   writeStr(12, "fmt ");
   view.setUint32(16, 16, true);
   view.setUint16(20, 1, true);
   view.setUint16(22, 1, true);
-  view.setUint32(24, sampleRate, true);
-  view.setUint32(28, sampleRate * 2, true);
+  view.setUint32(24, targetSampleRate, true);
+  view.setUint32(28, targetSampleRate * 2, true);
   view.setUint16(32, 2, true);
   view.setUint16(34, 16, true);
   writeStr(36, "data");
-  view.setUint32(40, samples.length * 2, true);
+  view.setUint32(40, outputSamples.length * 2, true);
 
   let offset = 44;
-  for (let i = 0; i < samples.length; i++) {
-    const s = Math.max(-1, Math.min(1, samples[i]));
+  for (let i = 0; i < outputSamples.length; i++) {
+    const s = Math.max(-1, Math.min(1, outputSamples[i]));
     view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7fff, true);
     offset += 2;
   }

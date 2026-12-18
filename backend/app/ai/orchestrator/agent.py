@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 
 from app.ai.intelligence.financial_insights import conversational_transaction_search
 from app.ai.nlu.engine import nlu_engine
+from app.ai.nlu.spoken_normalizer import is_spoken_affirmative, is_spoken_negative, normalize_account_input
 from app.ai.orchestrator.i18n import t_msg
 from app.core.config import SHAWN_ROOT
 from app.core.database import to_money
@@ -246,26 +247,26 @@ class ShawnAgentOrchestrator:
         lang = nlu.language
 
         # Follow-up continuity: if waiting for clarification/amount/account_reference on an active bill or selected catalog biller
-        if ctx.get("awaiting_slot") and (
+        awaiting_slot = ctx.get("awaiting_slot")
+        has_explicit_ref = any(
+            k in entities for k in ("meter_number", "student_number", "property_account_number", "account_reference")
+        )
+        if awaiting_slot in ("catalog_account_reference", "meter_number") and not has_explicit_ref and raw_text.strip():
+            cleaned_ref = normalize_account_input(raw_text)
+            slot_key = "meter_number" if awaiting_slot == "meter_number" else "account_reference"
+            entities = {**ctx.get("pending_entities", {}), **entities, slot_key: cleaned_ref}
+            intent = ctx.get("pending_intent", "PAY_SCHOOL_FEES")
+            ctx.pop("awaiting_slot", None)
+        elif awaiting_slot and (
             "amount" in entities
-            or "meter_number" in entities
+            or has_explicit_ref
             or "student_name" in entities
-            or "student_number" in entities
-            or "property_account_number" in entities
-            or "account_reference" in entities
             or "institution_name" in entities
             or "municipality" in entities
         ):
             merged = {**ctx.get("pending_entities", {}), **entities}
             entities = merged
             intent = ctx.get("pending_intent", intent)
-            ctx.pop("awaiting_slot", None)
-        elif ctx.get("awaiting_slot") in ("catalog_account_reference", "meter_number") and raw_text.strip():
-            # User replied with an explicit account/student/meter/policy number
-            cleaned_ref = raw_text.strip().upper()
-            slot_key = "meter_number" if ctx.get("awaiting_slot") == "meter_number" else "account_reference"
-            entities = {**ctx.get("pending_entities", {}), **entities, slot_key: cleaned_ref}
-            intent = ctx.get("pending_intent", "PAY_SCHOOL_FEES")
             ctx.pop("awaiting_slot", None)
         elif ctx.get("listed_category") and ("institution_name" in entities or "municipality" in entities) and not intent.startswith("PAY_"):
             cat_to_intent = {
@@ -279,8 +280,23 @@ class ShawnAgentOrchestrator:
             entities.setdefault("payment_category", ctx["listed_category"])
             ctx.pop("listed_category", None)
 
+        # 0. Voice safety guard: spoken "yes / confirm / ehe / yebo" keeps AWAITING_AUTHORIZATION and requires PIN
+        if ctx.get("pending_transaction_id") and is_spoken_affirmative(raw_text) and not entities:
+            tx = db.get(PaymentTransaction, ctx["pending_transaction_id"])
+            if tx and tx.status == TransactionStatus.AWAITING_AUTHORIZATION.value:
+                inst_obj = db.get(Institution, tx.institution_id)
+                inst_name = inst_obj.name if inst_obj else "Biller"
+                return (
+                    t_msg(lang, "pin_required_voice", amt=to_money(tx.amount), ccy=tx.currency, inst=inst_name),
+                    "AWAITING_AUTHORIZATION",
+                    self._build_auth_payload(tx, inst_name),
+                    {"requires_pin": True, "voice_biometrics_sufficient_for_payment": False},
+                )
+        if ctx.get("pending_transaction_id") and is_spoken_negative(raw_text) and not entities:
+            intent = "CANCEL_PAYMENT_REQUEST"
+
         # 1. Ambiguous with no entities -> ask clarification
-        if nlu.is_ambiguous and not entities and not ctx.get("active_bill"):
+        if nlu.is_ambiguous and not entities and not ctx.get("active_bill") and not ctx.get("awaiting_slot"):
             return nlu.clarification_prompt or t_msg(lang, "clarify_fallback"), "AWAITING_CLARIFICATION", None, {}
 
         # 1b. LIST_BILLERS (schools, councils, wifi, insurance, all)
