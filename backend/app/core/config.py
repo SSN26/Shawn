@@ -32,6 +32,8 @@ class Settings(BaseSettings):
     api_v1_prefix: str = "/api/v1"
     cors_origins: list[str] = Field(
         default_factory=lambda: [
+            "http://localhost:3007",
+            "http://127.0.0.1:3007",
             "http://localhost:3000",
             "http://127.0.0.1:3000",
             "http://localhost:8081",

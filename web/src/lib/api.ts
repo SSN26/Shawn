@@ -1,4 +1,8 @@
-export const API_BASE = process.env.NEXT_PUBLIC_SHAWN_API_URL || "http://localhost:8000";
+export const API_BASE =
+  process.env.NEXT_PUBLIC_SHAWN_API_URL ||
+  (typeof window !== "undefined"
+    ? `${window.location.protocol}//${window.location.hostname}:8085`
+    : "http://127.0.0.1:8085");
 
 export async function apiFetch<T>(
   path: string,
