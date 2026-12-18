@@ -1,4 +1,4 @@
-"""Account, student number, council account, and ZESA meter validation service."""
+"""Account, student number, council account, and ZESA meter validation service (EN / SN / ND)."""
 
 from __future__ import annotations
 
@@ -21,24 +21,49 @@ from app.models.institutions import (
 )
 
 
+def _vmsg(lang: str, en: str, sn: str, nd: str) -> str:
+    if lang == "sn":
+        return sn
+    if lang == "nd":
+        return nd
+    return en
+
+
 def validate_biller_account(
     db: Session,
     *,
     institution_id: str,
     category: str,
     account_reference: str,
+    language: str = "en",
 ) -> dict[str, Any]:
     """Validate an account/student/meter reference against institutional records and format rules."""
     cleaned = account_reference.strip().upper()
     inst = db.get(Institution, institution_id)
     if not inst:
-        return {"valid": False, "message": "Selected institution was not found."}
+        return {
+            "valid": False,
+            "message": _vmsg(
+                language,
+                "Selected institution was not found.",
+                "Sangano rakasarudzwa harina kuwanikwa.",
+                "Inhlangano ekhethiweyo ayitholakalanga.",
+            ),
+        }
 
     biller = db.execute(
         select(Biller).where(Biller.institution_id == inst.id, Biller.category == category)
     ).scalars().first() or db.execute(select(Biller).where(Biller.institution_id == inst.id)).scalars().first()
     if not biller:
-        return {"valid": False, "message": "No active biller found for this institution."}
+        return {
+            "valid": False,
+            "message": _vmsg(
+                language,
+                "No active biller found for this institution.",
+                "Hapana sangano rinoshanda rakawanikwa.",
+                "Akukho okusebenzayo okutholakeleyo kule nhlangano.",
+            ),
+        }
 
     # 1. School / University Student Number Validation
     if category == "school_fees":
@@ -48,6 +73,7 @@ def validate_biller_account(
                 select(Student).where(Student.school_id == school.id, Student.student_number == cleaned)
             ).scalar_one_or_none()
             if student:
+                bal = to_money(student.fee_balance)
                 return {
                     "valid": True,
                     "verified_source": "institutional_ledger",
@@ -57,16 +83,26 @@ def validate_biller_account(
                     "category": category,
                     "account_reference": student.student_number,
                     "account_holder": f"{student.first_name} {student.last_name} ({student.grade_or_form})",
-                    "balance": str(to_money(student.fee_balance)),
+                    "balance": str(bal),
                     "currency": student.currency,
-                    "message": f"Validated {student.first_name} {student.last_name} ({student.student_number}, {student.grade_or_form}) at {school.name}. Balance: {to_money(student.fee_balance)} {student.currency}.",
+                    "message": _vmsg(
+                        language,
+                        f"Validated {student.first_name} {student.last_name} ({student.student_number}, {student.grade_or_form}) at {school.name}. Balance: {bal} {student.currency}.",
+                        f"Mwana {student.first_name} {student.last_name} ({student.student_number}, {student.grade_or_form}) wepa{school.name} asimbiswa. Chikwereti: {bal} {student.currency}.",
+                        f"Umfundi u-{student.first_name} {student.last_name} ({student.student_number}, {student.grade_or_form}) e-{school.name} uqinisekisiwe. Isikwelede: {bal} {student.currency}.",
+                    ),
                 }
-        # Format validation for student numbers (e.g., N0231234A, R221234B, STU-2026-001, AR-1002)
         if not re.fullmatch(r"[A-Z0-9-]{5,24}", cleaned) or not any(ch.isdigit() for ch in cleaned):
             return {
                 "valid": False,
-                "message": "Invalid student number. Enter 5-24 alphanumeric characters containing digits (e.g. N0231234A or STU-2026-001).",
+                "message": _vmsg(
+                    language,
+                    "Invalid student number. Enter 5-24 alphanumeric characters containing digits (e.g. N0231234A or STU-2026-001).",
+                    "Nhamba yemwana haina kukwana. Isai nhamba yakaita sa N0231234A kana STU-2026-001.",
+                    "Inombolo yomfundi ayilunganga. Faka ezingu-5-24 ezilamanani (isibonelo N0231234A noma STU-2026-001).",
+                ),
             }
+        inst_clean = inst.name.replace(" (Sandbox)", "")
         return {
             "valid": True,
             "verified_source": "sandbox_directory_format",
@@ -78,7 +114,12 @@ def validate_biller_account(
             "account_holder": f"Student {cleaned}",
             "balance": "0.00",
             "currency": "USD",
-            "message": f"Validated student number {cleaned} for {inst.name.replace(' (Sandbox)', '')}. Enter the fee amount to pay.",
+            "message": _vmsg(
+                language,
+                f"Validated student number {cleaned} for {inst_clean}. Enter the fee amount to pay.",
+                f"Nhamba yemwana {cleaned} yepa{inst_clean} yasimbiswa. Isai mari yamunoda kubhadhara.",
+                f"Inombolo yomfundi {cleaned} ye-{inst_clean} iqinisekisiwe. Faka imali ofuna ukuyibhadala.",
+            ),
         }
 
     # 2. Council Account Validation
@@ -89,6 +130,7 @@ def validate_biller_account(
                 select(Property).where(Property.municipality_id == muni.id, Property.account_number == cleaned)
             ).scalar_one_or_none()
             if prop:
+                bal = to_money(prop.rates_balance)
                 return {
                     "valid": True,
                     "verified_source": "institutional_ledger",
@@ -98,15 +140,26 @@ def validate_biller_account(
                     "category": category,
                     "account_reference": prop.account_number,
                     "account_holder": f"Stand {prop.stand_number} — {prop.address}",
-                    "balance": str(to_money(prop.rates_balance)),
+                    "balance": str(bal),
                     "currency": prop.currency,
-                    "message": f"Validated council account {prop.account_number} ({prop.address}). Rates balance: {to_money(prop.rates_balance)} {prop.currency}.",
+                    "message": _vmsg(
+                        language,
+                        f"Validated council account {prop.account_number} ({prop.address}). Rates balance: {bal} {prop.currency}.",
+                        f"Akaunti yekanzuru {prop.account_number} ({prop.address}) yasimbiswa. Chikwereti cherates: {bal} {prop.currency}.",
+                        f"I-akhawunti yekhansili {prop.account_number} ({prop.address}) iqinisekisiwe. Isikwelede serayithi: {bal} {prop.currency}.",
+                    ),
                 }
         if not re.fullmatch(r"[A-Z0-9-]{4,24}", cleaned) or not any(ch.isdigit() for ch in cleaned):
             return {
                 "valid": False,
-                "message": "Invalid council account number. Enter 4-24 characters with digits (e.g. HCC-992014 or 440512).",
+                "message": _vmsg(
+                    language,
+                    "Invalid council account number. Enter 4-24 characters with digits (e.g. HCC-992014 or 440512).",
+                    "Nhamba yeakaunti yekanzuru haina kunaka. Isai yakaita sa HCC-992014 kana 440512.",
+                    "Inombolo ye-akhawunti yekhansili ayilunganga. Faka njengokuthi HCC-992014 noma 440512.",
+                ),
             }
+        inst_clean = inst.name.replace(" (Sandbox)", "")
         return {
             "valid": True,
             "verified_source": "sandbox_directory_format",
@@ -118,7 +171,12 @@ def validate_biller_account(
             "account_holder": f"Ratepayer Account {cleaned}",
             "balance": "0.00",
             "currency": "USD",
-            "message": f"Validated council account {cleaned} for {inst.name.replace(' (Sandbox)', '')}. Enter the amount to pay.",
+            "message": _vmsg(
+                language,
+                f"Validated council account {cleaned} for {inst_clean}. Enter the amount to pay.",
+                f"Akaunti yekanzuru {cleaned} yepa{inst_clean} yasimbiswa. Isai mari yamunoda kubhadhara.",
+                f"I-akhawunti yekhansili {cleaned} ye-{inst_clean} iqinisekisiwe. Faka imali ofuna ukuyibhadala.",
+            ),
         }
 
     # 3. ZESA / Electricity Meter Validation
@@ -141,14 +199,23 @@ def validate_biller_account(
                 "account_holder": f"{acct.account_holder_name} ({acct.tariff_class}, prepaid)",
                 "balance": str(to_money(acct.outstanding_balance)),
                 "currency": acct.currency,
-                "message": f"Validated ZESA meter {acct.meter_number} ({acct.account_holder_name}). Enter amount to buy token.",
+                "message": _vmsg(
+                    language,
+                    f"Validated ZESA meter {acct.meter_number} ({acct.account_holder_name}). Enter amount to buy token.",
+                    f"Mita yeZESA {acct.meter_number} ({acct.account_holder_name}) yasimbiswa. Isai mari yamunoda kutenga token.",
+                    f"Imitha ye-ZESA {acct.meter_number} ({acct.account_holder_name}) iqinisekisiwe. Faka imali ofuna ukuthenga ngayo itokheni.",
+                ),
             }
         if not (re.fullmatch(r"\d{11}", cleaned) or re.fullmatch(r"MTR-[A-Z0-9-]{4,16}", cleaned)):
             return {
                 "valid": False,
-                "message": "Invalid ZESA meter/account number. Enter an 11-digit ZESA meter (e.g. 14253647586) or MTR-XXXXXX.",
+                "message": _vmsg(
+                    language,
+                    "Invalid ZESA meter/account number. Enter an 11-digit ZESA meter (e.g. 14253647586) or MTR-XXXXXX.",
+                    "Nhamba yemita yeZESA haina kunaka. Isai nhamba ine manhamba 11 (sa 14253647586) kana MTR-XXXXXX.",
+                    "Inombolo yemitha ye-ZESA ayilunganga. Faka amanani angu-11 (isibonelo 14253647586) noma MTR-XXXXXX.",
+                ),
             }
-        # Auto-register sandbox meter on first validation so token generation works seamlessly
         new_acct = UtilityAccount(
             institution_id=inst.id,
             utility_type="electricity",
@@ -171,12 +238,24 @@ def validate_biller_account(
             "account_holder": new_acct.account_holder_name,
             "balance": "0.00",
             "currency": "USD",
-            "message": f"Validated ZESA meter {cleaned} ({new_acct.account_holder_name}). Enter amount to buy prepaid token.",
+            "message": _vmsg(
+                language,
+                f"Validated ZESA meter {cleaned} ({new_acct.account_holder_name}). Enter amount to buy prepaid token.",
+                f"Mita yeZESA {cleaned} ({new_acct.account_holder_name}) yasimbiswa. Isai mari yamunoda kutenga token.",
+                f"Imitha ye-ZESA {cleaned} ({new_acct.account_holder_name}) iqinisekisiwe. Faka imali yokuthenga itokheni.",
+            ),
         }
 
-    # 4. General WiFi / Insurance / Business account validation
     if len(cleaned) < 4:
-        return {"valid": False, "message": "Please enter a valid account or policy reference (at least 4 characters)."}
+        return {
+            "valid": False,
+            "message": _vmsg(
+                language,
+                "Please enter a valid account or policy reference (at least 4 characters).",
+                "Ndapota isai nhamba yeakaunti kana yepolicy yakakwana.",
+                "Sicela ufake inombolo ye-akhawunti noma ye-policy efaneleyo.",
+            ),
+        }
     return {
         "valid": True,
         "verified_source": "sandbox_directory_format",

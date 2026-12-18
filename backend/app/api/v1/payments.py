@@ -56,6 +56,7 @@ def api_validate_biller_account(
         institution_id=payload.institution_id,
         category=payload.category,
         account_reference=payload.account_reference,
+        language=payload.language,
     )
     if not res["valid"]:
         raise HTTPException(status_code=400, detail=res["message"])

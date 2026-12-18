@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="goldDollar" x1="16" y1="6" x2="48" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FDE68A"/>
+      <stop offset="50%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#D97706"/>
+    </linearGradient>
+  </defs>
+  <circle cx="32" cy="32" r="30" fill="#061311"/>
+  <path d="M32 9V55" stroke="url(#goldDollar)" stroke-width="4.5" stroke-linecap="round"/>
+  <path d="M43 20.5C43 16 38.2 13.5 32 13.5C25.5 13.5 20.8 16.8 20.8 21.6C20.8 26.8 26.5 28.8 32.5 30.3C38.8 31.9 43.5 34.2 43.5 39.8C43.5 45 38.4 48.2 32 48.2C25.4 48.2 20.5 45.4 19.8 40.8" fill="none" stroke="url(#goldDollar)" stroke-width="5.2" stroke-linecap="round"/>
+</svg>

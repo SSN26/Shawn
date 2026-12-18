@@ -84,6 +84,7 @@ class ValidateAccountRequest(BaseModel):
     institution_id: str
     category: str
     account_reference: str = Field(min_length=3, max_length=64)
+    language: str = "en"
 
 
 class PaymentAuthorizeRequest(BaseModel):

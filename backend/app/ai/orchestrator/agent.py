@@ -584,7 +584,7 @@ class ShawnAgentOrchestrator:
             ctx["pending_intent"] = intent
             ctx["pending_entities"] = entities
             return (
-                "Please enter your ZESA meter/account number (e.g. 14253647586) to validate before payment.",
+                t_msg(lang, "ask_zesa_meter"),
                 "COLLECTING_SLOTS",
                 None,
                 {"requires_validation": "electricity"},
@@ -612,9 +612,9 @@ class ShawnAgentOrchestrator:
             ctx["awaiting_slot"] = "institution_choice"
             ctx["pending_intent"] = intent
             ctx["pending_entities"] = entities
-            lines = [f"• {c['display_name']} ({c['city']})" for c in councils]
+            lines = "\n".join(f"• {c['display_name']} ({c['city']})" for c in councils)
             return (
-                "Which council would you like to pay?\n" + "\n".join(lines) + "\nReply with the council name (Harare, Bulawayo, Mutare, or Bindura).",
+                t_msg(lang, "choose_council", lines=lines),
                 "COLLECTING_SLOTS",
                 None,
                 {"billers": councils},
@@ -631,9 +631,9 @@ class ShawnAgentOrchestrator:
             ctx["awaiting_slot"] = "institution_choice"
             ctx["pending_intent"] = intent
             ctx["pending_entities"] = entities
-            lines = [f"• {s['display_name']}" for s in schools]
+            lines = "\n".join(f"• {s['display_name']}" for s in schools)
             return (
-                "Which school or university would you like to pay fees for?\n" + "\n".join(lines) + "\nReply with the school name (NUST, UZ, Bindura University, MSU, or Arundel).",
+                t_msg(lang, "choose_school", lines=lines),
                 "COLLECTING_SLOTS",
                 None,
                 {"billers": schools},
@@ -695,6 +695,7 @@ class ShawnAgentOrchestrator:
                     institution_id=matched_cat["institution_id"],
                     category=matched_cat["category"],
                     account_reference=acct_ref,
+                    language=lang,
                 )
                 if not val["valid"]:
                     ctx["awaiting_slot"] = "catalog_account_reference"
@@ -727,7 +728,7 @@ class ShawnAgentOrchestrator:
                     ctx["awaiting_slot"] = "amount"
                     ctx["pending_intent"] = intent
                     ctx["pending_entities"] = {**entities, "institution_name": matched_cat["display_name"], "account_reference": val["account_reference"]}
-                    return f"{val['message']} How much would you like to pay?", "COLLECTING_SLOTS", None, {"validation": val}
+                    return f"{val['message']} {t_msg(lang, 'how_much_pay')}", "COLLECTING_SLOTS", None, {"validation": val}
 
         if not target_bill:
             ctx["awaiting_slot"] = "account_reference"

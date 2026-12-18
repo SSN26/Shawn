@@ -66,6 +66,20 @@ const UI_COPY: Record<
     mfaPlaceholder: string;
     authorizeBtn: string;
     cancel: string;
+    payCouncilBtn: string;
+    paySchoolBtn: string;
+    buyZesaBtn: string;
+    councilHeading: string;
+    schoolHeading: string;
+    zesaHeading: string;
+    councilAcctLabel: string;
+    studentNumLabel: string;
+    zesaMeterLabel: string;
+    validateBtn: string;
+    proceedBtn: string;
+    closeBtn: string;
+    preparedTemplate: string;
+    pdfBtn: string;
   }
 > = {
   en: {
@@ -85,13 +99,27 @@ const UI_COPY: Record<
     mfaPlaceholder: "MFA Code (if enabled)",
     authorizeBtn: "Authorize & Pay",
     cancel: "Cancel",
+    payCouncilBtn: "Pay Council",
+    paySchoolBtn: "Pay School Fees",
+    buyZesaBtn: "Buy / Pay ZESA",
+    councilHeading: "Pay Council — Select Council & Validate Account",
+    schoolHeading: "Pay School Fees — Select School & Validate Student #",
+    zesaHeading: "Buy / Pay ZESA — Validate Meter & Generate Token",
+    councilAcctLabel: "Council Account Number",
+    studentNumLabel: "Student Number",
+    zesaMeterLabel: "ZESA Account / Meter Number (e.g. 14253647586)",
+    validateBtn: "Validate",
+    proceedBtn: "Proceed to Pay",
+    closeBtn: "Close",
+    preparedTemplate: "Prepared payment {ref} for {inst} ({acct}): {amt} {ccy} + Fee {fee} = {tot} {ccy}. Enter your PIN below to authorize.",
+    pdfBtn: "Download PDF Receipt",
   },
   sn: {
     welcome:
-      "Mhoro! Ndini $hawn. Sarudzai Pay Council, Pay School Fees, kana Buy / Pay ZESA pasi apa, kana kutaura nemaikorofoni.",
+      "Mhoro! Ndini $hawn. Sarudzai Bhadhara Kanzuru, Bhadhara Chikoro, kana Tenga / Bhadhara ZESA pasi apa, kana kutaura nemaikorofoni.",
     micIdle: "Bayai mutaure neChiShona kuna $hawn",
     micListening: "Ndiri kuteerera... Bayai zvakare kuti mutumire",
-    placeholder: "Nyorai chikumbiro chenyu (semuenzaniso: Bhadhara madhora 50)...",
+    placeholder: "Nyorai chikumbiro chenyu (semuenzaniso: Bhadhara NUST $200, Bhadhara kanzuru $50, Tenga ZESA $20)...",
     send: "Tumira",
     authTitle: "Mvumo yePIN Inodiwa Kuti Mubhadhare",
     institution: "Sangano",
@@ -103,13 +131,27 @@ const UI_COPY: Record<
     mfaPlaceholder: "MFA Code (kana iripo)",
     authorizeBtn: "Tendera & Bhadhara",
     cancel: "Kanzura",
+    payCouncilBtn: "Bhadhara Kanzuru",
+    paySchoolBtn: "Bhadhara Chikoro",
+    buyZesaBtn: "Tenga / Bhadhara ZESA",
+    councilHeading: "Bhadhara Kanzuru — Sarudzai Kanzuru & Simbisai Akaunti",
+    schoolHeading: "Bhadhara Chikoro — Sarudzai Chikoro & Simbisai Nhamba yeMwana",
+    zesaHeading: "Tenga / Bhadhara ZESA — Simbisai Mita & Tora Token",
+    councilAcctLabel: "Nhamba yeAkaunti yeKanzuru",
+    studentNumLabel: "Nhamba yeMwana (Student #)",
+    zesaMeterLabel: "Nhamba yeMita yeZESA (sa 14253647586)",
+    validateBtn: "Simbisa",
+    proceedBtn: "Enderera Kuti Ubhadhare",
+    closeBtn: "Vhara",
+    preparedTemplate: "Bhadharo {ref} re {inst} ({acct}) ragadzirwa: {amt} {ccy} + Muripo {fee} = {tot} {ccy}. Isai PIN yenyu pasi apa kuti mutendere.",
+    pdfBtn: "Dhaunirodha Risiti yePDF",
   },
   nd: {
     welcome:
-      "Salibonani! Ngingu-$hawn. Khetha i-Pay Council, Pay School Fees, noma Buy / Pay ZESA ngezansi, noma ukhulume ngombhobho.",
+      "Salibonani! Ngingu-$hawn. Khetha i-Bhadala Ikhansili, Bhadala Isikolo, noma Thenga / Bhadala i-ZESA ngezansi, noma ukhulume ngombhobho.",
     micIdle: "Cindezela ukhulume ngesiNdebele lo-$hawn",
     micListening: "Ngilalele... Cindezela futhi ukuthumela",
-    placeholder: "Bhala isicelo sakho (isibonelo: Bhadala amadola angu 50)...",
+    placeholder: "Bhala isicelo sakho (isibonelo: Bhadala i-NUST $200, Bhadala ikhansili $50, Thenga i-ZESA $20)...",
     send: "Thumela",
     authTitle: "Imvumo ye-PIN Iyadingeka Ukubhadala",
     institution: "Inhlangano",
@@ -121,6 +163,20 @@ const UI_COPY: Record<
     mfaPlaceholder: "MFA Code (uma ikhona)",
     authorizeBtn: "Vuma & Bhadala",
     cancel: "Khansela",
+    payCouncilBtn: "Bhadala Ikhansili",
+    paySchoolBtn: "Bhadala Isikolo",
+    buyZesaBtn: "Thenga / Bhadala i-ZESA",
+    councilHeading: "Bhadala Ikhansili — Khetha Ikhansili & Uqinisekise I-akhawunti",
+    schoolHeading: "Bhadala Isikolo — Khetha Isikolo & Uqinisekise Inombolo Yomfundi",
+    zesaHeading: "Thenga / Bhadala i-ZESA — Qinisekisa Imitha & Thola Itokheni",
+    councilAcctLabel: "Inombolo Ye-akhawunti Yekhansili",
+    studentNumLabel: "Inombolo Yomfundi (Student #)",
+    zesaMeterLabel: "Inombolo Yemitha Ye-ZESA (isibonelo 14253647586)",
+    validateBtn: "Qinisekisa",
+    proceedBtn: "Qhubeka Ukubhadala",
+    closeBtn: "Vala",
+    preparedTemplate: "Ukubhadala {ref} kwe-{inst} ({acct}) sekulungile: {amt} {ccy} + Imali yesevisi {fee} = {tot} {ccy}. Faka i-PIN yakho ngezansi ukuze uvume.",
+    pdfBtn: "Landa Irisithi ye-PDF",
   },
 };
 
@@ -225,6 +281,7 @@ export function VoiceAssistantPanel({ token, catalog, onPaymentCompleted }: Voic
           institution_id: selectedBiller.institution_id,
           category: selectedBiller.category,
           account_reference: guidedAccount.trim(),
+          language,
         }),
       });
       setGuidedValidated(res);
@@ -269,11 +326,19 @@ export function VoiceAssistantPanel({ token, catalog, onPaymentCompleted }: Voic
       });
       setPendingAuth({ ...res, requires_pin: true });
       setGuidedFlow(null);
+      const summaryLine = copy.preparedTemplate
+        .replace("{ref}", res.transaction_reference)
+        .replace("{inst}", res.recipient_institution)
+        .replace("{acct}", res.account_reference)
+        .replace("{amt}", res.amount)
+        .replace(/{ccy}/g, res.currency)
+        .replace("{fee}", res.platform_fee)
+        .replace("{tot}", res.total_payable);
       setTurns((prev) => [
         ...prev,
         {
           role: "assistant",
-          text: `Prepared payment ${res.transaction_reference} for ${res.recipient_institution} (${res.account_reference}): ${res.amount} ${res.currency} + Fee ${res.platform_fee} = ${res.total_payable} ${res.currency}. Enter your PIN below to authorize.`,
+          text: summaryLine,
         },
       ]);
     } catch (err) {
@@ -600,7 +665,7 @@ export function VoiceAssistantPanel({ token, catalog, onPaymentCompleted }: Voic
             }`}
           >
             <Building2 className="h-3.5 w-3.5" />
-            Pay Council
+            {copy.payCouncilBtn}
           </button>
           <button
             type="button"
@@ -612,7 +677,7 @@ export function VoiceAssistantPanel({ token, catalog, onPaymentCompleted }: Voic
             }`}
           >
             <GraduationCap className="h-3.5 w-3.5" />
-            Pay School Fees
+            {copy.paySchoolBtn}
           </button>
           <button
             type="button"
@@ -624,7 +689,7 @@ export function VoiceAssistantPanel({ token, catalog, onPaymentCompleted }: Voic
             }`}
           >
             <Zap className="h-3.5 w-3.5" />
-            Buy / Pay ZESA
+            {copy.buyZesaBtn}
           </button>
         </div>
 
@@ -634,13 +699,13 @@ export function VoiceAssistantPanel({ token, catalog, onPaymentCompleted }: Voic
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-bold text-amber-300">
                 {guidedFlow === "council"
-                  ? "Pay Council — Select Council & Validate Account"
+                  ? copy.councilHeading
                   : guidedFlow === "school"
-                  ? "Pay School Fees — Select School & Validate Student #"
-                  : "Buy / Pay ZESA — Validate Meter & Generate Token"}
+                  ? copy.schoolHeading
+                  : copy.zesaHeading}
               </h3>
               <button type="button" onClick={() => setGuidedFlow(null)} className="text-xs text-slate-400 hover:text-white">
-                Close
+                {copy.closeBtn}
               </button>
             </div>
 
@@ -695,10 +760,10 @@ export function VoiceAssistantPanel({ token, catalog, onPaymentCompleted }: Voic
                 <div className="flex-1 min-w-[200px]">
                   <label className="block text-[11px] text-slate-400 mb-1">
                     {guidedFlow === "council"
-                      ? `Council Account Number (${selectedBiller.display_name})`
+                      ? `${copy.councilAcctLabel} (${selectedBiller.display_name})`
                       : guidedFlow === "school"
-                      ? `Student Number (${selectedBiller.display_name})`
-                      : "ZESA Account / Meter Number (e.g. 14253647586)"}
+                      ? `${copy.studentNumLabel} (${selectedBiller.display_name})`
+                      : copy.zesaMeterLabel}
                   </label>
                   <input
                     type="text"
@@ -723,7 +788,7 @@ export function VoiceAssistantPanel({ token, catalog, onPaymentCompleted }: Voic
                   disabled={isBusy}
                   className="rounded-lg bg-emerald-500 px-3.5 py-2 text-xs font-bold text-slate-950 hover:bg-emerald-400"
                 >
-                  Validate
+                  {copy.validateBtn}
                 </button>
               </form>
             )}
@@ -738,7 +803,7 @@ export function VoiceAssistantPanel({ token, catalog, onPaymentCompleted }: Voic
                 </div>
                 <div className="flex flex-wrap gap-2 items-end">
                   <div>
-                    <label className="block text-[11px] text-slate-400 mb-1">Amount ({guidedValidated.currency})</label>
+                    <label className="block text-[11px] text-slate-400 mb-1">{copy.amount} ({guidedValidated.currency})</label>
                     <input
                       type="text"
                       required
@@ -752,7 +817,7 @@ export function VoiceAssistantPanel({ token, catalog, onPaymentCompleted }: Voic
                     disabled={isBusy}
                     className="rounded-lg bg-amber-400 px-4 py-1.5 text-xs font-bold text-slate-950 hover:bg-amber-300"
                   >
-                    Proceed to Pay
+                    {copy.proceedBtn}
                   </button>
                 </div>
               </form>
@@ -785,7 +850,7 @@ export function VoiceAssistantPanel({ token, catalog, onPaymentCompleted }: Voic
                 className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-emerald-500/20 border border-emerald-500/50 px-3 py-1 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/30"
               >
                 <Download className="h-3.5 w-3.5" />
-                Download PDF Receipt ({turn.receiptNumber})
+                {copy.pdfBtn} ({turn.receiptNumber})
               </button>
             )}
             {turn.intent && (

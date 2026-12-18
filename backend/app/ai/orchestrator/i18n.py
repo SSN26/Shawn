@@ -32,6 +32,10 @@ MESSAGES: dict[str, dict[str, str]] = {
         "no_reminders": "You currently have no scheduled reminders.",
         "reminders_header": "Your scheduled payment reminders:",
         "ask_catalog_account": "Selected {inst}. Please enter the account, student, or policy reference number to pay.",
+        "choose_council": "Which council would you like to pay?\n{lines}\nReply with the council name (Harare, Bulawayo, Mutare, or Bindura).",
+        "choose_school": "Which school or university would you like to pay fees for?\n{lines}\nReply with the school name (NUST, UZ, Bindura University, MSU, or Arundel).",
+        "ask_zesa_meter": "Please enter your ZESA meter/account number (e.g. 14253647586) to validate before payment.",
+        "how_much_pay": "How much would you like to pay?",
     },
     "sn": {
         "clarify_fallback": "Ndapota tsanangurai zvakajeka kuti munoda kubhadhara kana kutarisa chii?",
@@ -61,6 +65,10 @@ MESSAGES: dict[str, dict[str, str]] = {
         "no_reminders": "Parizvino hamuna mayeuchidzo akarongeka.",
         "reminders_header": "Mayeuchidzo enyu ekubhadhara:",
         "ask_catalog_account": "Masarudza {inst}. Ndapota ipai nhamba yeakaunti, yemwana, kana yepolicy kuti mubhadhare.",
+        "choose_council": "Ndeipi kanzuru yamunoda kubhadhara?\n{lines}\nNyorai zita rekanzuru (Harare, Bulawayo, Mutare, kana Bindura).",
+        "choose_school": "Ndechipi chikoro kana yunivhesiti yamunoda kubhadharira mari yechikoro?\n{lines}\nNyorai zita rechikoro (NUST, UZ, Bindura University, MSU, kana Arundel).",
+        "ask_zesa_meter": "Ndapota ipai nhamba yemita yenyu yeZESA (semuenzaniso 14253647586) kuti tiisimbise tisati tabhadhara.",
+        "how_much_pay": "Munoda kubhadhara marii?",
     },
     "nd": {
         "clarify_fallback": "Sicela ucacise ukuthi ufuna ukubhadala noma ukuhlola yiphi i-akhawunti.",
@@ -90,6 +98,10 @@ MESSAGES: dict[str, dict[str, str]] = {
         "no_reminders": "Okwamanje awulazo izikhumbuzo ezihleliweyo.",
         "reminders_header": "Izikhumbuzo zakho zokubhadala:",
         "ask_catalog_account": "Ukhethe i-{inst}. Sicela unikeze inombolo ye-akhawunti, yomntwana, noma ye-policy.",
+        "choose_council": "Yiliphi ikhansili ofuna ukulibhadala?\n{lines}\nPhendula ngebizo lekhansili (Harare, Bulawayo, Mutare, noma Bindura).",
+        "choose_school": "Yisiphi isikolo noma iyunivesithi ofuna ukusibhadalela imali yesikolo?\n{lines}\nPhendula ngebizo lesikolo (NUST, UZ, Bindura University, MSU, noma Arundel).",
+        "ask_zesa_meter": "Sicela unikeze inombolo yemitha yakho ye-ZESA (isibonelo 14253647586) ukuze siyiqinisekise ngaphambi kokubhadala.",
+        "how_much_pay": "Ufuna ukubhadala malini?",
     },
 }
 

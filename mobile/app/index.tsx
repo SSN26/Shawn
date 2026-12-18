@@ -133,7 +133,7 @@ export default function MobileHomeScreen() {
     <SafeAreaView style={styles.container}>
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={styles.header}>
-          <ShawnLogo size={38} />
+          <ShawnLogo />
           <Pressable
             onPress={() => setAccessibleMode((v) => !v)}
             style={styles.accessBadge}
