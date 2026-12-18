@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Request
+from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -13,6 +13,7 @@ from app.api.deps import enforce_rate_limit, get_current_user
 from app.core.database import get_db, to_money
 from app.integrations.directory_adapter import list_biller_catalog
 from app.integrations.registry import lookup_verified_bills
+from app.integrations.validation import validate_biller_account
 from app.models.ai_voice import Notification, Reminder
 from app.models.institutions import Institution
 from app.models.payments import PaymentProvider, PaymentTransaction, Receipt
@@ -24,10 +25,12 @@ from app.payments.engine import (
     initiate_payment,
     process_provider_webhook,
 )
+from app.payments.pdf_receipt import generate_receipt_pdf
 from app.schemas.all import (
     PaymentAuthorizeRequest,
     PaymentInitiateRequest,
     ReminderCreateRequest,
+    ValidateAccountRequest,
 )
 
 
@@ -40,6 +43,23 @@ def get_biller_catalog(
     db: Session = Depends(get_db),
 ) -> dict:
     return {"billers": list_biller_catalog(db, category=category)}
+
+
+@router.post("/bills/validate")
+def api_validate_biller_account(
+    payload: ValidateAccountRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    res = validate_biller_account(
+        db,
+        institution_id=payload.institution_id,
+        category=payload.category,
+        account_reference=payload.account_reference,
+    )
+    if not res["valid"]:
+        raise HTTPException(status_code=400, detail=res["message"])
+    return res
 
 
 @router.get("/bills/outstanding")
@@ -159,6 +179,7 @@ def api_authorize_payment(
         "total_payable": str(to_money(tx.total_payable)),
         "currency": tx.currency,
         "receipt": {
+            "id": receipt.id,
             "receipt_number": receipt.receipt_number,
             "utility_token": receipt.utility_token,
             "verification_hash": receipt.verification_hash,
@@ -256,6 +277,39 @@ def list_receipts(
             for r in rows
         ]
     }
+
+
+@router.get("/receipts/{receipt_id}/pdf")
+def download_receipt_pdf(
+    receipt_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> Response:
+    r = db.get(Receipt, receipt_id)
+    if not r or r.user_id != current_user.id:
+        raise HTTPException(status_code=404, detail="Receipt not found.")
+    inst = db.get(Institution, r.institution_id)
+    payload = json.loads(r.receipt_payload_json)
+    pdf_bytes = generate_receipt_pdf(
+        receipt_number=r.receipt_number,
+        transaction_reference=str(payload.get("transaction_reference") or ""),
+        provider_reference=str(payload.get("provider_reference") or ""),
+        institution_name=inst.name if inst else r.institution_id,
+        category=str(payload.get("category") or "payment"),
+        account_reference=str(payload.get("account_reference") or ""),
+        amount=str(payload.get("amount") or to_money(r.amount)),
+        platform_fee=str(payload.get("platform_fee") or "0.00"),
+        total_payable=str(payload.get("total_payable") or to_money(r.amount)),
+        currency=r.currency,
+        issued_at=str(payload.get("issued_at") or r.created_at.isoformat()),
+        verification_hash=r.verification_hash,
+        utility_token=r.utility_token,
+    )
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="shawn-receipt-{r.receipt_number}.pdf"'},
+    )
 
 
 @router.get("/reminders")

@@ -23,6 +23,7 @@ from app.core.redis_client import cache_client
 from app.integrations.base import VerifiedBillItem
 from app.integrations.directory_adapter import list_biller_catalog
 from app.integrations.registry import lookup_verified_bills
+from app.integrations.validation import validate_biller_account
 from app.models.ai_voice import Conversation, ConversationMessage, Reminder
 from app.models.billing import BillStatus, OutstandingBill
 from app.models.common import TransactionStatus
@@ -253,16 +254,30 @@ class ShawnAgentOrchestrator:
             or "property_account_number" in entities
             or "account_reference" in entities
             or "institution_name" in entities
+            or "municipality" in entities
         ):
             merged = {**ctx.get("pending_entities", {}), **entities}
             entities = merged
             intent = ctx.get("pending_intent", intent)
             ctx.pop("awaiting_slot", None)
-        elif ctx.get("awaiting_slot") == "catalog_account_reference" and raw_text.strip():
-            # User replied with an explicit account/student/policy number (e.g., "AR-2026-101")
-            entities = {**ctx.get("pending_entities", {}), **entities, "account_reference": raw_text.strip().upper()}
+        elif ctx.get("awaiting_slot") in ("catalog_account_reference", "meter_number") and raw_text.strip():
+            # User replied with an explicit account/student/meter/policy number
+            cleaned_ref = raw_text.strip().upper()
+            slot_key = "meter_number" if ctx.get("awaiting_slot") == "meter_number" else "account_reference"
+            entities = {**ctx.get("pending_entities", {}), **entities, slot_key: cleaned_ref}
             intent = ctx.get("pending_intent", "PAY_SCHOOL_FEES")
             ctx.pop("awaiting_slot", None)
+        elif ctx.get("listed_category") and ("institution_name" in entities or "municipality" in entities) and not intent.startswith("PAY_"):
+            cat_to_intent = {
+                "school_fees": "PAY_SCHOOL_FEES",
+                "council_rates": "PAY_COUNCIL_RATES",
+                "electricity": "PAY_ELECTRICITY",
+                "wifi_internet": "PAY_WIFI",
+                "insurance": "PAY_INSURANCE",
+            }
+            intent = cat_to_intent.get(ctx["listed_category"], "PAY_SCHOOL_FEES")
+            entities.setdefault("payment_category", ctx["listed_category"])
+            ctx.pop("listed_category", None)
 
         # 1. Ambiguous with no entities -> ask clarification
         if nlu.is_ambiguous and not entities and not ctx.get("active_bill"):
@@ -563,17 +578,17 @@ class ShawnAgentOrchestrator:
                 "batch_count": len(unpaid)
             }
 
-        # Check electricity missing meter/amount
-        if intent == "PAY_ELECTRICITY" and nlu.missing_slots:
-            bills = lookup_verified_bills(db, user_id=user.id, category="electricity")
-            if "meter_number" in nlu.missing_slots and bills:
-                entities["meter_number"] = bills[0].account_reference
-                nlu.missing_slots = [s for s in nlu.missing_slots if s != "meter_number"]
-            if nlu.missing_slots:
-                ctx["awaiting_slot"] = nlu.missing_slots[0]
-                ctx["pending_intent"] = intent
-                ctx["pending_entities"] = entities
-                return nlu.clarification_prompt or t_msg(lang, "elec_ask"), "COLLECTING_SLOTS", None, {}
+        # Check electricity missing meter/amount -> ask & validate meter explicitly when meter not provided
+        if intent == "PAY_ELECTRICITY" and not entities.get("meter_number") and not entities.get("account_reference"):
+            ctx["awaiting_slot"] = "meter_number"
+            ctx["pending_intent"] = intent
+            ctx["pending_entities"] = entities
+            return (
+                "Please enter your ZESA meter/account number (e.g. 14253647586) to validate before payment.",
+                "COLLECTING_SLOTS",
+                None,
+                {"requires_validation": "electricity"},
+            )
 
         # Lookup target verified bill
         acct_ref = (
@@ -584,6 +599,45 @@ class ShawnAgentOrchestrator:
             or entities.get("account_reference")
         )
         query_name = entities.get("student_name") or entities.get("municipality") or entities.get("institution_name")
+
+        # Guided picker if user said "Pay Council" or "Pay School Fees" generically without choosing a council/school or account
+        if intent == "PAY_COUNCIL_RATES" and not query_name and not acct_ref:
+            ctx.pop("active_bill", None)
+            councils = [
+                c
+                for c in list_biller_catalog(db, category="council_rates")
+                if any(k in c["display_name"].lower() for k in ("harare", "bulawayo", "mutare", "bindura"))
+            ]
+            ctx["listed_category"] = "council_rates"
+            ctx["awaiting_slot"] = "institution_choice"
+            ctx["pending_intent"] = intent
+            ctx["pending_entities"] = entities
+            lines = [f"• {c['display_name']} ({c['city']})" for c in councils]
+            return (
+                "Which council would you like to pay?\n" + "\n".join(lines) + "\nReply with the council name (Harare, Bulawayo, Mutare, or Bindura).",
+                "COLLECTING_SLOTS",
+                None,
+                {"billers": councils},
+            )
+
+        if intent == "PAY_SCHOOL_FEES" and not query_name and not acct_ref:
+            ctx.pop("active_bill", None)
+            schools = [
+                s
+                for s in list_biller_catalog(db, category="school_fees")
+                if any(k in s["display_name"].lower() for k in ("nust", "uz", "bindura", "msu", "arundel"))
+            ]
+            ctx["listed_category"] = "school_fees"
+            ctx["awaiting_slot"] = "institution_choice"
+            ctx["pending_intent"] = intent
+            ctx["pending_entities"] = entities
+            lines = [f"• {s['display_name']}" for s in schools]
+            return (
+                "Which school or university would you like to pay fees for?\n" + "\n".join(lines) + "\nReply with the school name (NUST, UZ, Bindura University, MSU, or Arundel).",
+                "COLLECTING_SLOTS",
+                None,
+                {"billers": schools},
+            )
 
         target_bill: VerifiedBillItem | None = None
         if ctx.get("active_bill") and not acct_ref and not query_name:
@@ -612,7 +666,7 @@ class ShawnAgentOrchestrator:
             if bills:
                 target_bill = bills[0]
 
-        # Catalog fallback: allow paying any directory-listed School, Council, WiFi, or Insurance biller!
+        # Catalog fallback + real-time account/student/meter validation!
         if not target_bill and (query_name or category):
             catalog = list_biller_catalog(db, category=category)
             matched_cat = None
@@ -622,6 +676,9 @@ class ShawnAgentOrchestrator:
                     if q_low in item["display_name"].lower() or q_low in item["institution_name"].lower():
                         matched_cat = item
                         break
+            elif category == "electricity" and catalog:
+                matched_cat = catalog[0]
+
             if matched_cat:
                 if not acct_ref:
                     ctx["awaiting_slot"] = "catalog_account_reference"
@@ -633,17 +690,44 @@ class ShawnAgentOrchestrator:
                         None,
                         {"biller": matched_cat},
                     )
+                val = validate_biller_account(
+                    db,
+                    institution_id=matched_cat["institution_id"],
+                    category=matched_cat["category"],
+                    account_reference=acct_ref,
+                )
+                if not val["valid"]:
+                    ctx["awaiting_slot"] = "catalog_account_reference"
+                    ctx["pending_intent"] = intent
+                    ctx["pending_entities"] = {**entities, "institution_name": matched_cat["display_name"], "payment_category": matched_cat["category"]}
+                    return val["message"], "COLLECTING_SLOTS", None, {"biller": matched_cat}
+
                 target_bill = VerifiedBillItem(
                     institution_id=matched_cat["institution_id"],
                     institution_name=matched_cat["institution_name"],
                     biller_id=matched_cat["biller_id"],
                     category=matched_cat["category"],
-                    account_reference=acct_ref,
-                    account_label=f"{matched_cat['display_name']} ({acct_ref})",
-                    amount_due=to_money(entities["amount"]) if entities.get("amount") else Decimal("0.00"),
-                    currency=entities.get("currency", "USD"),
+                    account_reference=val["account_reference"],
+                    account_label=f"{matched_cat['display_name']} — {val['account_holder']} ({val['account_reference']})",
+                    amount_due=to_money(entities["amount"]) if entities.get("amount") else to_money(val["balance"]),
+                    currency=entities.get("currency", val["currency"]),
                     supports_partial=matched_cat["supports_partial"],
                 )
+                if not entities.get("amount"):
+                    ctx["active_bill"] = {
+                        "institution_id": target_bill.institution_id,
+                        "institution_name": target_bill.institution_name,
+                        "biller_id": target_bill.biller_id,
+                        "category": target_bill.category,
+                        "account_reference": target_bill.account_reference,
+                        "amount_due": str(target_bill.amount_due),
+                        "currency": target_bill.currency,
+                        "outstanding_bill_id": None,
+                    }
+                    ctx["awaiting_slot"] = "amount"
+                    ctx["pending_intent"] = intent
+                    ctx["pending_entities"] = {**entities, "institution_name": matched_cat["display_name"], "account_reference": val["account_reference"]}
+                    return f"{val['message']} How much would you like to pay?", "COLLECTING_SLOTS", None, {"validation": val}
 
         if not target_bill:
             ctx["awaiting_slot"] = "account_reference"

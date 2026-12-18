@@ -199,6 +199,15 @@ class ShawnNLUEngine:
                 intent = "PAY_INSURANCE"
                 confidence = max(confidence, 0.78)
 
+        # Short single-word institution/follow-up replies when awaiting a slot
+        if ctx.get("awaiting_slot"):
+            if "institution_name" in entities or "municipality" in entities:
+                confidence = max(confidence, 0.85)
+                is_ambiguous = False
+            elif "account_reference" in entities or "student_number" in entities or "property_account_number" in entities or "meter_number" in entities or "amount" in entities:
+                confidence = max(confidence, 0.85)
+                is_ambiguous = False
+
         # Standalone numeric reply when following up on an active bill or awaiting amount
         if "amount" not in entities and (ctx.get("awaiting_slot") == "amount" or ctx.get("active_bill")):
             import re

@@ -34,6 +34,10 @@ def _ensure_directory_catalog(db: Session, citizen: User) -> None:
     now = datetime.now(timezone.utc)
 
     extra_schools = [
+        ("NUST-SANDBOX", "NUST01", "NUST (National University of Science & Technology)", "Bulawayo", Decimal("620.0000")),
+        ("UZ-SANDBOX", "UZ01", "UZ (University of Zimbabwe)", "Harare", Decimal("580.0000")),
+        ("BUSE-SANDBOX", "BUSE01", "Bindura University (BUSE)", "Bindura", Decimal("510.0000")),
+        ("MSU-SANDBOX", "MSU01", "MSU (Midlands State University)", "Gweru", Decimal("550.0000")),
         ("ARUNDEL-SANDBOX", "ARND01", "Arundel School (Sandbox)", "Harare", Decimal("520.0000")),
         ("PRINCE-EDWARD-SANDBOX", "PE01", "Prince Edward School (Sandbox)", "Harare", Decimal("380.0000")),
         ("DOMINICAN-SANDBOX", "DCH01", "Dominican Convent High School (Sandbox)", "Harare", Decimal("410.0000")),
@@ -57,15 +61,16 @@ def _ensure_directory_catalog(db: Session, citizen: User) -> None:
             )
             db.add(inst)
             db.flush()
-            db.add(
-                School(
-                    institution_id=inst.id,
-                    school_code=school_code,
-                    name=name,
-                    tuition_fee_default=tuition,
-                    levy_fee_default=Decimal("75.0000"),
-                )
+            sch = School(
+                institution_id=inst.id,
+                school_code=school_code,
+                name=name,
+                school_level="tertiary" if school_code in ("NUST01", "UZ01", "BUSE01", "MSU01") else "secondary",
+                tuition_fee_default=tuition,
+                levy_fee_default=Decimal("75.0000"),
             )
+            db.add(sch)
+            db.flush()
             db.add(
                 Biller(
                     institution_id=inst.id,
@@ -74,10 +79,24 @@ def _ensure_directory_catalog(db: Session, citizen: User) -> None:
                     category="school_fees",
                 )
             )
+            # Sample validated student record per institution
+            stu_num = f"{school_code.replace('01', '')}-2026-001"
+            db.add(
+                Student(
+                    school_id=sch.id,
+                    student_number=stu_num,
+                    first_name="Tendai",
+                    last_name="Moyo",
+                    grade_or_form="Year 2" if sch.school_level == "tertiary" else "Form 4",
+                    fee_balance=tuition,
+                    currency="USD",
+                )
+            )
 
     extra_councils = [
         ("BCC-SANDBOX", "BCC", "Bulawayo City Council (Sandbox)", "Bulawayo", "Bulawayo"),
         ("MCC-SANDBOX", "MCC", "Mutare City Council (Sandbox)", "Mutare", "Manicaland"),
+        ("BND-SANDBOX", "BND", "Bindura Municipality (Sandbox)", "Bindura", "Mashonaland Central"),
         ("GCC-SANDBOX", "GCC", "Gweru City Council (Sandbox)", "Gweru", "Midlands"),
         ("CHIT-SANDBOX", "CHIT", "Chitungwiza Municipality (Sandbox)", "Chitungwiza", "Harare Metropolitan"),
         ("VFCC-SANDBOX", "VFCC", "Victoria Falls City Council (Sandbox)", "Victoria Falls", "Matabeleland North"),
@@ -98,13 +117,26 @@ def _ensure_directory_catalog(db: Session, citizen: User) -> None:
             )
             db.add(inst)
             db.flush()
-            db.add(Municipality(institution_id=inst.id, council_code=c_code, name=name, province=province))
+            muni = Municipality(institution_id=inst.id, council_code=c_code, name=name, province=province)
+            db.add(muni)
+            db.flush()
             db.add(
                 Biller(
                     institution_id=inst.id,
                     biller_code=f"BLR-{c_code}-RATES",
                     display_name=name.replace(" (Sandbox)", ""),
                     category="council_rates",
+                )
+            )
+            db.add(
+                Property(
+                    municipality_id=muni.id,
+                    account_number=f"{c_code}-100100",
+                    stand_number="1001",
+                    address=f"10 Main Street, {city}",
+                    rates_balance=Decimal("95.0000"),
+                    water_balance=Decimal("28.0000"),
+                    currency="USD",
                 )
             )
 

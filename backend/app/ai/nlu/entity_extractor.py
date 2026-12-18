@@ -44,6 +44,7 @@ MUNICIPALITIES = [
     "Harare",
     "Bulawayo",
     "Mutare",
+    "Bindura",
     "Gweru",
     "Chitungwiza",
     "Victoria Falls",
@@ -52,7 +53,11 @@ MUNICIPALITIES = [
 ]
 
 KNOWN_INSTITUTIONS = [
-    # Schools
+    # Universities & Schools
+    ("NUST (National University of Science & Technology)", "school_fees", ["nust", "national university of science"]),
+    ("UZ (University of Zimbabwe)", "school_fees", ["university of zimbabwe", " uz ", "uz "]),
+    ("Bindura University (BUSE)", "school_fees", ["bindura university", "buse"]),
+    ("MSU (Midlands State University)", "school_fees", ["msu", "midlands state"]),
     ("St. George's College", "school_fees", ["st. george", "st george", "st georges"]),
     ("Arundel School", "school_fees", ["arundel"]),
     ("Prince Edward School", "school_fees", ["prince edward"]),
@@ -65,6 +70,7 @@ KNOWN_INSTITUTIONS = [
     ("Harare City Council", "council_rates", ["harare city council", "harare council", "kanzuru yeharare", "ikhansili yeharare"]),
     ("Bulawayo City Council", "council_rates", ["bulawayo city council", "bulawayo council"]),
     ("Mutare City Council", "council_rates", ["mutare city council", "mutare council"]),
+    ("Bindura Municipality", "council_rates", ["bindura municipality", "bindura council", "bindura town"]),
     ("Gweru City Council", "council_rates", ["gweru city council", "gweru council"]),
     ("Chitungwiza Municipality", "council_rates", ["chitungwiza municipality", "chitungwiza council"]),
     ("Victoria Falls City Council", "council_rates", ["victoria falls council", "victoria falls city council"]),
@@ -162,17 +168,22 @@ def extract_entities(
         entities["account_reference"] = policy_or_wifi.group(1).upper()
 
     # 4. Student number & property account & meter number
-    stu_num = re.search(r"\b((?:STU|SG|AR|PE|DCH|FLC|CSS|HEL|GTH)-[A-Z0-9-]+)\b", text, re.IGNORECASE)
+    stu_num = re.search(r"\b((?:STU|SG|AR|ARND|PE|NUST|UZ|BUSE|MSU|DCH|FLC|CSS|HEL|GTH)-[A-Z0-9-]+|[NRBM]\d{5,8}[A-Z]?)\b", text, re.IGNORECASE)
     if stu_num:
         entities["student_number"] = stu_num.group(1).upper()
 
-    prop_acct = re.search(r"\b((?:HCC|BCC|MCC|GCC|CHIT|VFCC|MVCC|PROP)-[A-Z0-9-]+)\b", text, re.IGNORECASE)
+    prop_acct = re.search(r"\b((?:HCC|BCC|MCC|BND|GCC|CHIT|VFCC|MVCC|PROP)-[A-Z0-9-]+)\b", text, re.IGNORECASE)
     if prop_acct:
         entities["property_account_number"] = prop_acct.group(1).upper()
     else:
         stand_m = re.search(r"\bstand\s+(?:number\s+)?(\d{3,8})\b", lowered)
         if stand_m:
             entities["property_account_number"] = f"STAND-{stand_m.group(1)}"
+
+    # Exact short token match for "UZ" since "uz" is 2 letters
+    if "institution_name" not in entities and re.search(r"\buz\b", lowered):
+        entities["institution_name"] = "UZ (University of Zimbabwe)"
+        entities.setdefault("payment_category", "school_fees")
 
     meter_m = re.search(r"\b((?:MTR|WTR)-[A-Z0-9-]+|\d{11})\b", text, re.IGNORECASE)
     if meter_m:

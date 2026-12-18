@@ -80,6 +80,12 @@ class PaymentInitiateRequest(BaseModel):
     outstanding_bill_id: str | None = None
 
 
+class ValidateAccountRequest(BaseModel):
+    institution_id: str
+    category: str
+    account_reference: str = Field(min_length=3, max_length=64)
+
+
 class PaymentAuthorizeRequest(BaseModel):
     pin: str = Field(min_length=4, max_length=6)
     confirmed: bool = True

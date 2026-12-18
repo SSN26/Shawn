@@ -6,19 +6,19 @@ import {
   Building2,
   CheckCircle2,
   CreditCard,
+  Download,
   FileText,
   GraduationCap,
   HeartPulse,
   LogOut,
   Receipt,
   Shield,
-  TrendingUp,
   Wifi,
   Zap,
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { ShawnLogo } from "@/components/ShawnLogo";
-import { VoiceAssistantPanel } from "@/components/VoiceAssistantPanel";
+import { downloadPdfReceipt, VoiceAssistantPanel } from "@/components/VoiceAssistantPanel";
 
 interface UserInfo {
   id: string;
@@ -127,7 +127,6 @@ export default function CitizenDashboardPage() {
     const d = new Date(Date.now() + 30 * 86400000);
     return d.toISOString().slice(0, 10);
   });
-  const [insights, setInsights] = useState<Insights | null>(null);
   const [activeTab, setActiveTab] = useState<"bills" | "history" | "receipts" | "reminders" | "security">("bills");
 
   const [selectedBill, setSelectedBill] = useState<Bill | null>(null);
@@ -144,13 +143,12 @@ export default function CitizenDashboardPage() {
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
 
   const refreshDashboard = useCallback(async (authToken: string) => {
-    const [b, cat, h, r, rem, ins, me] = await Promise.all([
+    const [b, cat, h, r, rem, me] = await Promise.all([
       apiFetch<{ bills: Bill[] }>("/api/v1/bills/outstanding", { token: authToken }),
       apiFetch<{ billers: CatalogBiller[] }>("/api/v1/bills/catalog", { token: authToken }),
       apiFetch<{ transactions: TxItem[] }>("/api/v1/payments/history", { token: authToken }),
       apiFetch<{ receipts: ReceiptItem[] }>("/api/v1/receipts", { token: authToken }),
       apiFetch<{ reminders: ReminderItem[] }>("/api/v1/reminders", { token: authToken }),
-      apiFetch<Insights>("/api/v1/analytics/insights", { token: authToken }),
       apiFetch<UserInfo>("/api/v1/auth/me", { token: authToken }),
     ]);
     setBills(b.bills);
@@ -158,7 +156,6 @@ export default function CitizenDashboardPage() {
     setTxs(h.transactions);
     setReceipts(r.receipts);
     setReminders(rem.reminders);
-    setInsights(ins);
     setUser(me);
   }, []);
 
@@ -421,10 +418,9 @@ export default function CitizenDashboardPage() {
 
   return (
     <div className="space-y-6">
-      {/* Top User Banner + Cash-Flow Summary */}
+      {/* Top User Banner */}
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-emerald-800/50 bg-[#0b1f1c] p-5">
         <div>
-          <p className="text-xs uppercase tracking-wider text-emerald-400 font-semibold">Verified $hawn Account</p>
           <h1 className="text-2xl font-bold text-white">
             Welcome, {user.first_name} {user.last_name}
           </h1>
@@ -433,19 +429,6 @@ export default function CitizenDashboardPage() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-4">
-          {insights && (
-            <div className="flex items-center gap-3 rounded-xl bg-[#061311] px-4 py-2.5 border border-emerald-900/60">
-              <TrendingUp className="h-5 w-5 text-amber-400" />
-              <div className="text-xs">
-                <div className="text-slate-400">30-Day Projected Outflow</div>
-                <div className="font-bold text-white">
-                  {Object.entries(insights.projected_30d_outflow_by_currency)
-                    .map(([k, v]) => `${v} ${k}`)
-                    .join(" • ") || "0.00 USD"}
-                </div>
-              </div>
-            </div>
-          )}
           <button
             type="button"
             onClick={logout}
@@ -464,7 +447,7 @@ export default function CitizenDashboardPage() {
       )}
 
       {/* Voice-First AI Assistant */}
-      <VoiceAssistantPanel token={token} onPaymentCompleted={() => refreshDashboard(token)} />
+      <VoiceAssistantPanel token={token} catalog={catalog} onPaymentCompleted={() => refreshDashboard(token)} />
 
       {/* Navigation Tabs */}
       <div className="flex flex-wrap gap-2 border-b border-emerald-900/60 pb-2">
@@ -731,17 +714,25 @@ export default function CitizenDashboardPage() {
       {activeTab === "receipts" && (
         <div className="grid gap-4 md:grid-cols-2">
           {receipts.map((r) => (
-            <div key={r.id} className="rounded-2xl border border-emerald-900/60 bg-[#0b1f1c] p-4 space-y-1.5">
+            <div key={r.id} className="rounded-2xl border border-emerald-900/60 bg-[#0b1f1c] p-4 space-y-2">
               <div className="flex justify-between items-center">
                 <span className="font-mono text-xs font-bold text-emerald-300">{r.receipt_number}</span>
                 <span className="font-bold text-amber-300">{r.amount} {r.currency}</span>
               </div>
               {r.utility_token && (
                 <div className="rounded-lg bg-[#061311] p-2 font-mono text-sm font-bold text-amber-300">
-                  Prepaid Electricity Token: {r.utility_token}
+                  ZESA Prepaid Token: {r.utility_token}
                 </div>
               )}
               <p className="text-[11px] text-slate-400 truncate">Verification Hash: {r.verification_hash}</p>
+              <button
+                type="button"
+                onClick={() => downloadPdfReceipt(token, r.id, r.receipt_number)}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500/20 border border-emerald-500/50 px-3 py-1.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/30"
+              >
+                <Download className="h-3.5 w-3.5" />
+                Download PDF Receipt
+              </button>
             </div>
           ))}
         </div>

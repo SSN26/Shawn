@@ -175,6 +175,87 @@ def test_biller_catalog_wifi_insurance_and_ai_memory(client):
     assert "Reminder" in rem_list["reply"]
 
 
+def test_guided_council_school_zesa_validation_and_pdf_receipt(client):
+    headers = auth_headers(client, "tendai.moyo@shawn.local", "ShawnCitizen2026!")
+
+    # 1. Guided Pay Council -> Bindura -> validate BND-100100 -> 30
+    c1 = client.post("/api/v1/ai/chat", headers=headers, json={"message": "Pay Council"}).json()
+    assert c1["workflow_state"] == "COLLECTING_SLOTS"
+    assert "Bindura" in c1["reply"]
+    conv_c = c1["conversation_id"]
+
+    c2 = client.post("/api/v1/ai/chat", headers=headers, json={"message": "Bindura", "conversation_id": conv_c}).json()
+    assert "account" in c2["reply"].lower()
+
+    c3 = client.post("/api/v1/ai/chat", headers=headers, json={"message": "BND-100100", "conversation_id": conv_c}).json()
+    assert "BND-100100" in c3["reply"]
+
+    c4 = client.post("/api/v1/ai/chat", headers=headers, json={"message": "30", "conversation_id": conv_c}).json()
+    assert c4["workflow_state"] == "AWAITING_AUTHORIZATION"
+    assert c4["pending_authorization"]["amount"] == "30.00"
+
+    # 2. Guided Pay School Fees -> NUST -> validate NUST-2026-001 -> 200
+    s1 = client.post("/api/v1/ai/chat", headers=headers, json={"message": "Pay School Fees"}).json()
+    assert "NUST" in s1["reply"] and "UZ" in s1["reply"] and "MSU" in s1["reply"]
+    conv_s = s1["conversation_id"]
+
+    s2 = client.post("/api/v1/ai/chat", headers=headers, json={"message": "NUST", "conversation_id": conv_s}).json()
+    assert "NUST" in s2["reply"]
+
+    s3 = client.post("/api/v1/ai/chat", headers=headers, json={"message": "NUST-2026-001", "conversation_id": conv_s}).json()
+    assert "NUST-2026-001" in s3["reply"]
+
+    s4 = client.post("/api/v1/ai/chat", headers=headers, json={"message": "200", "conversation_id": conv_s}).json()
+    assert s4["workflow_state"] == "AWAITING_AUTHORIZATION"
+    assert s4["pending_authorization"]["amount"] == "200.00"
+
+    # 3. Direct /bills/validate + ZESA token + downloadable PDF receipt
+    catalog = client.get("/api/v1/bills/catalog", headers=headers).json()["billers"]
+    zesa = next(b for b in catalog if b["category"] == "electricity")
+
+    bad_val = client.post(
+        "/api/v1/bills/validate",
+        headers=headers,
+        json={"institution_id": zesa["institution_id"], "category": "electricity", "account_reference": "123"},
+    )
+    assert bad_val.status_code == 400
+
+    ok_val = client.post(
+        "/api/v1/bills/validate",
+        headers=headers,
+        json={"institution_id": zesa["institution_id"], "category": "electricity", "account_reference": "14253647586"},
+    )
+    assert ok_val.status_code == 200
+    assert ok_val.json()["valid"] is True
+
+    init_z = client.post(
+        "/api/v1/payments/initiate",
+        headers=headers,
+        json={
+            "institution_id": zesa["institution_id"],
+            "biller_id": zesa["biller_id"],
+            "category": "electricity",
+            "account_reference": "14253647586",
+            "amount": "15.00",
+            "currency": "USD",
+            "idempotency_key": "idem-zesa-pdf-001",
+        },
+    ).json()
+    auth_z = client.post(
+        f"/api/v1/payments/{init_z['transaction_id']}/authorize",
+        headers=headers,
+        json={"pin": "1234", "confirmed": True},
+    ).json()
+    assert auth_z["status"] == "SUCCESSFUL"
+    assert auth_z["receipt"]["utility_token"] is not None
+
+    pdf_resp = client.get(f"/api/v1/receipts/{auth_z['receipt']['id']}/pdf", headers=headers)
+    assert pdf_resp.status_code == 200
+    assert pdf_resp.headers["content-type"] == "application/pdf"
+    assert pdf_resp.content.startswith(b"%PDF-1.4")
+    assert b"%%EOF" in pdf_resp.content
+
+
 def test_consented_anonymization_and_opt_out(tmp_path: Path):
     out_file = tmp_path / "consented.jsonl"
     denied = capture_consented_example(
