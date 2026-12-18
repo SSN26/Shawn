@@ -8,10 +8,12 @@ import {
   CreditCard,
   FileText,
   GraduationCap,
+  HeartPulse,
   LogOut,
   Receipt,
   Shield,
   TrendingUp,
+  Wifi,
   Zap,
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
@@ -40,6 +42,18 @@ interface Bill {
   amount_due: string;
   currency: string;
   outstanding_bill_id: string | null;
+}
+
+interface CatalogBiller {
+  biller_id: string;
+  biller_code: string;
+  display_name: string;
+  category: string;
+  institution_id: string;
+  institution_name: string;
+  institution_type: string;
+  city: string;
+  supports_partial: boolean;
 }
 
 interface TxItem {
@@ -98,9 +112,21 @@ export default function CitizenDashboardPage() {
   const [authError, setAuthError] = useState<string | null>(null);
 
   const [bills, setBills] = useState<Bill[]>([]);
+  const [catalog, setCatalog] = useState<CatalogBiller[]>([]);
+  const [catalogFilter, setCatalogFilter] = useState<
+    "school_fees" | "council_rates" | "wifi_internet" | "insurance" | "electricity"
+  >("school_fees");
+  const [manualAccountRef, setManualAccountRef] = useState("");
   const [txs, setTxs] = useState<TxItem[]>([]);
   const [receipts, setReceipts] = useState<ReceiptItem[]>([]);
   const [reminders, setReminders] = useState<ReminderItem[]>([]);
+  const [newRemTitle, setNewRemTitle] = useState("");
+  const [newRemCategory, setNewRemCategory] = useState("insurance");
+  const [newRemAmount, setNewRemAmount] = useState("25.00");
+  const [newRemDate, setNewRemDate] = useState(() => {
+    const d = new Date(Date.now() + 30 * 86400000);
+    return d.toISOString().slice(0, 10);
+  });
   const [insights, setInsights] = useState<Insights | null>(null);
   const [activeTab, setActiveTab] = useState<"bills" | "history" | "receipts" | "reminders" | "security">("bills");
 
@@ -118,8 +144,9 @@ export default function CitizenDashboardPage() {
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
 
   const refreshDashboard = useCallback(async (authToken: string) => {
-    const [b, h, r, rem, ins, me] = await Promise.all([
+    const [b, cat, h, r, rem, ins, me] = await Promise.all([
       apiFetch<{ bills: Bill[] }>("/api/v1/bills/outstanding", { token: authToken }),
+      apiFetch<{ billers: CatalogBiller[] }>("/api/v1/bills/catalog", { token: authToken }),
       apiFetch<{ transactions: TxItem[] }>("/api/v1/payments/history", { token: authToken }),
       apiFetch<{ receipts: ReceiptItem[] }>("/api/v1/receipts", { token: authToken }),
       apiFetch<{ reminders: ReminderItem[] }>("/api/v1/reminders", { token: authToken }),
@@ -127,6 +154,7 @@ export default function CitizenDashboardPage() {
       apiFetch<UserInfo>("/api/v1/auth/me", { token: authToken }),
     ]);
     setBills(b.bills);
+    setCatalog(cat.billers);
     setTxs(h.transactions);
     setReceipts(r.receipts);
     setReminders(rem.reminders);
@@ -199,10 +227,10 @@ export default function CitizenDashboardPage() {
           institution_id: selectedBill.institution_id,
           biller_id: selectedBill.biller_id,
           category: selectedBill.category,
-          account_reference: selectedBill.account_reference,
+          account_reference: manualAccountRef.trim() || selectedBill.account_reference,
           amount: amt,
           currency: selectedBill.currency,
-          idempotency_key: `web-${selectedBill.account_reference}-${Date.now()}`,
+          idempotency_key: `web-${manualAccountRef.trim() || selectedBill.account_reference}-${Date.now()}`,
           provider_code: providerCode,
           outstanding_bill_id: selectedBill.outstanding_bill_id,
         }),
@@ -252,6 +280,50 @@ export default function CitizenDashboardPage() {
   const cancelReminder = async (id: string) => {
     await apiFetch(`/api/v1/reminders/${id}`, { method: "DELETE", token });
     await refreshDashboard(token);
+  };
+
+  const createReminderSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newRemTitle.trim()) return;
+    await apiFetch("/api/v1/reminders", {
+      method: "POST",
+      token,
+      body: JSON.stringify({
+        title: newRemTitle.trim(),
+        category: newRemCategory,
+        expected_amount: newRemAmount || null,
+        currency: "USD",
+        remind_at: new Date(`${newRemDate}T09:00:00Z`).toISOString(),
+        recurrence_rule: "monthly",
+      }),
+    });
+    setNewRemTitle("");
+    setStatusMsg("Reminder scheduled and saved to your account.");
+    await refreshDashboard(token);
+  };
+
+  const selectCatalogBiller = (cb: CatalogBiller) => {
+    const linked = bills.find((b) => b.biller_id === cb.biller_id);
+    if (linked) {
+      setSelectedBill(linked);
+      setManualAccountRef(linked.account_reference);
+      setPayAmount(Number(linked.amount_due) > 0 ? linked.amount_due : "25.00");
+    } else {
+      setSelectedBill({
+        institution_id: cb.institution_id,
+        institution_name: cb.institution_name,
+        biller_id: cb.biller_id,
+        category: cb.category,
+        account_reference: "",
+        account_label: cb.display_name,
+        amount_due: "0.00",
+        currency: "USD",
+        outstanding_bill_id: null,
+      });
+      setManualAccountRef("");
+      setPayAmount("25.00");
+    }
+    setInitiatedTx(null);
   };
 
   if (!token || !user) {
@@ -424,43 +496,113 @@ export default function CitizenDashboardPage() {
 
       {/* Tab Content */}
       {activeTab === "bills" && (
-        <div className="grid gap-4 md:grid-cols-2">
-          {bills.map((bill) => (
-            <div
-              key={`${bill.category}-${bill.account_reference}`}
-              className="rounded-2xl border border-emerald-900/70 bg-[#0b1f1c] p-4 flex flex-col justify-between gap-3"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-950 px-2.5 py-0.5 text-[11px] font-semibold uppercase text-emerald-300">
-                    {bill.category === "school_fees" && <GraduationCap className="h-3 w-3" />}
-                    {bill.category === "electricity" && <Zap className="h-3 w-3 text-amber-400" />}
-                    {bill.category === "council_rates" && <Building2 className="h-3 w-3" />}
-                    {bill.category.replace("_", " ")}
-                  </span>
-                  <h3 className="mt-2 font-bold text-white">{bill.account_label}</h3>
-                  <p className="text-xs text-slate-400">Account Ref: {bill.account_reference}</p>
-                </div>
-                <div className="text-right">
-                  <div className="text-lg font-extrabold text-amber-300">
-                    {bill.amount_due} {bill.currency}
-                  </div>
-                  <div className="text-[11px] text-slate-400">Verified Balance</div>
-                </div>
+        <div className="space-y-6">
+          {/* Interactive Pay Bills Directory (Schools, Councils, WiFi, Insurance, Utilities) */}
+          <div className="rounded-2xl border border-emerald-800/60 bg-[#0b1f1c] p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-base font-bold text-white">Pay Bills Directory — Pick a Biller</h2>
+                <p className="text-xs text-slate-400">
+                  Choose any School, City Council, WiFi provider (TelOne, Liquid Home, ZOL), or Insurance (CIMAS, Moonlight, Nyaradzo, Doves)
+                </p>
               </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedBill(bill);
-                  setPayAmount(Number(bill.amount_due) > 0 ? bill.amount_due : "20.00");
-                  setInitiatedTx(null);
-                }}
-                className="w-full rounded-xl bg-emerald-500/90 py-2 text-xs font-bold text-slate-950 hover:bg-emerald-400 transition"
-              >
-                Prepare Payment
-              </button>
+              <div className="flex flex-wrap gap-2">
+                {[
+                  { id: "school_fees", label: "Schools", icon: GraduationCap },
+                  { id: "council_rates", label: "Councils", icon: Building2 },
+                  { id: "wifi_internet", label: "WiFi", icon: Wifi },
+                  { id: "insurance", label: "Insurance", icon: HeartPulse },
+                  { id: "electricity", label: "Utilities", icon: Zap },
+                ].map((cat) => {
+                  const Icon = cat.icon;
+                  return (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => setCatalogFilter(cat.id as typeof catalogFilter)}
+                      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+                        catalogFilter === cat.id
+                          ? "bg-amber-400 text-slate-950"
+                          : "bg-[#061311] text-emerald-200 border border-emerald-800 hover:border-emerald-500"
+                      }`}
+                    >
+                      <Icon className="h-3.5 w-3.5" />
+                      {cat.label}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-          ))}
+
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {catalog
+                .filter((cb) => cb.category === catalogFilter || (catalogFilter === "electricity" && cb.category === "water"))
+                .map((cb) => {
+                  const linked = bills.find((b) => b.biller_id === cb.biller_id);
+                  return (
+                    <button
+                      key={cb.biller_id}
+                      type="button"
+                      onClick={() => selectCatalogBiller(cb)}
+                      className="text-left rounded-xl border border-emerald-900/70 bg-[#061311] p-3.5 hover:border-amber-400/70 transition space-y-1"
+                    >
+                      <div className="font-bold text-sm text-white">{cb.display_name}</div>
+                      <div className="text-[11px] text-slate-400">{cb.city}</div>
+                      {linked ? (
+                        <div className="text-xs font-semibold text-amber-300">
+                          Due: {linked.amount_due} {linked.currency} ({linked.account_reference})
+                        </div>
+                      ) : (
+                        <div className="text-[11px] text-emerald-300">Tap to pay with account/student #</div>
+                      )}
+                    </button>
+                  );
+                })}
+            </div>
+          </div>
+
+          <h3 className="text-sm font-bold uppercase tracking-wider text-slate-400">Your Linked Outstanding Bills</h3>
+          <div className="grid gap-4 md:grid-cols-2">
+            {bills.map((bill) => (
+              <div
+                key={`${bill.category}-${bill.account_reference}`}
+                className="rounded-2xl border border-emerald-900/70 bg-[#0b1f1c] p-4 flex flex-col justify-between gap-3"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-950 px-2.5 py-0.5 text-[11px] font-semibold uppercase text-emerald-300">
+                      {bill.category === "school_fees" && <GraduationCap className="h-3 w-3" />}
+                      {bill.category === "electricity" && <Zap className="h-3 w-3 text-amber-400" />}
+                      {bill.category === "council_rates" && <Building2 className="h-3 w-3" />}
+                      {bill.category === "wifi_internet" && <Wifi className="h-3 w-3 text-emerald-300" />}
+                      {bill.category === "insurance" && <HeartPulse className="h-3 w-3 text-amber-300" />}
+                      {bill.category.replace("_", " ")}
+                    </span>
+                    <h3 className="mt-2 font-bold text-white">{bill.account_label}</h3>
+                    <p className="text-xs text-slate-400">Account Ref: {bill.account_reference}</p>
+                  </div>
+                  <div className="text-right">
+                    <div className="text-lg font-extrabold text-amber-300">
+                      {bill.amount_due} {bill.currency}
+                    </div>
+                    <div className="text-[11px] text-slate-400">Verified Balance</div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedBill(bill);
+                    setManualAccountRef(bill.account_reference);
+                    setPayAmount(Number(bill.amount_due) > 0 ? bill.amount_due : "20.00");
+                    setInitiatedTx(null);
+                  }}
+                  className="w-full rounded-xl bg-emerald-500/90 py-2 text-xs font-bold text-slate-950 hover:bg-emerald-400 transition"
+                >
+                  Prepare Payment
+                </button>
+              </div>
+            ))}
+          </div>
         </div>
       )}
 
@@ -482,6 +624,17 @@ export default function CitizenDashboardPage() {
           </div>
           {!initiatedTx ? (
             <form onSubmit={initiateDirectBillPay} className="flex flex-wrap gap-3 items-end">
+              <div>
+                <label className="block text-xs text-slate-400 mb-1">Account / Student / Policy #</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. AR-2026-101"
+                  value={manualAccountRef}
+                  onChange={(e) => setManualAccountRef(e.target.value)}
+                  className="rounded-xl border border-emerald-800 bg-[#061311] px-3 py-2 text-sm text-white"
+                />
+              </div>
               <div>
                 <label className="block text-xs text-slate-400 mb-1">Amount ({selectedBill.currency})</label>
                 <input
@@ -595,7 +748,59 @@ export default function CitizenDashboardPage() {
       )}
 
       {activeTab === "reminders" && (
-        <div className="space-y-3">
+        <div className="space-y-4">
+          <form
+            onSubmit={createReminderSubmit}
+            className="rounded-2xl border border-emerald-800/60 bg-[#0b1f1c] p-4 grid gap-3 sm:grid-cols-5 items-end"
+          >
+            <div>
+              <label className="block text-xs text-slate-400 mb-1">Reminder Title</label>
+              <input
+                required
+                placeholder="e.g. Nyaradzo Monthly Policy"
+                value={newRemTitle}
+                onChange={(e) => setNewRemTitle(e.target.value)}
+                className="w-full rounded-xl border border-emerald-800 bg-[#061311] px-3 py-2 text-xs text-white"
+              />
+            </div>
+            <div>
+              <label className="block text-xs text-slate-400 mb-1">Category</label>
+              <select
+                value={newRemCategory}
+                onChange={(e) => setNewRemCategory(e.target.value)}
+                className="w-full rounded-xl border border-emerald-800 bg-[#061311] px-3 py-2 text-xs text-white"
+              >
+                <option value="school_fees">School Fees</option>
+                <option value="council_rates">Council Rates</option>
+                <option value="wifi_internet">WiFi / Internet</option>
+                <option value="insurance">Insurance</option>
+                <option value="electricity">Electricity</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs text-slate-400 mb-1">Expected Amount (USD)</label>
+              <input
+                type="text"
+                value={newRemAmount}
+                onChange={(e) => setNewRemAmount(e.target.value)}
+                className="w-full rounded-xl border border-emerald-800 bg-[#061311] px-3 py-2 text-xs text-white"
+              />
+            </div>
+            <div>
+              <label className="block text-xs text-slate-400 mb-1">Due Date</label>
+              <input
+                type="date"
+                required
+                value={newRemDate}
+                onChange={(e) => setNewRemDate(e.target.value)}
+                className="w-full rounded-xl border border-emerald-800 bg-[#061311] px-3 py-2 text-xs text-white"
+              />
+            </div>
+            <button type="submit" className="rounded-xl bg-emerald-500 py-2 text-xs font-bold text-slate-950 hover:bg-emerald-400">
+              Schedule Reminder
+            </button>
+          </form>
+
           {reminders.map((rem) => (
             <div
               key={rem.id}

@@ -1,92 +1,110 @@
 {
   "model_name": "shawn_multilingual_intent_ensemble",
   "version_tag": "shawn-nlu-v1.0.0",
-  "dataset_version": "v1.1.0-synthetic",
+  "dataset_version": "v1.2.0-synthetic",
   "dataset_source_type": "synthetic",
   "evaluation_split": "held_out_25_percent_stratified",
-  "train_samples": 281,
-  "test_samples": 94,
-  "total_samples": 375,
-  "accuracy": 0.8085,
-  "macro_f1": 0.8055,
-  "low_confidence_rate": 0.766,
+  "train_samples": 339,
+  "test_samples": 114,
+  "total_samples": 453,
+  "accuracy": 0.7368,
+  "macro_f1": 0.7393,
+  "low_confidence_rate": 0.8596,
   "per_language_accuracy": {
-    "en": 0.7949,
-    "nd": 0.8235,
-    "sn": 0.8095
+    "en": 0.7255,
+    "nd": 0.8065,
+    "sn": 0.6875
   },
   "confidence_threshold": 0.62,
   "classification_report": {
     "CANCEL_PAYMENT_REQUEST": {
+      "precision": 0.8333333333333334,
+      "recall": 0.8333333333333334,
+      "f1-score": 0.8333333333333334,
+      "support": 6.0
+    },
+    "CHECK_BALANCE": {
+      "precision": 0.6,
+      "recall": 0.6666666666666666,
+      "f1-score": 0.631578947368421,
+      "support": 9.0
+    },
+    "CHECK_PAYMENT_STATUS": {
+      "precision": 0.6,
+      "recall": 0.5,
+      "f1-score": 0.5454545454545454,
+      "support": 6.0
+    },
+    "GET_RECEIPT": {
       "precision": 0.8571428571428571,
       "recall": 1.0,
       "f1-score": 0.9230769230769231,
       "support": 6.0
     },
-    "CHECK_BALANCE": {
-      "precision": 0.75,
-      "recall": 1.0,
-      "f1-score": 0.8571428571428571,
-      "support": 9.0
-    },
-    "CHECK_PAYMENT_STATUS": {
-      "precision": 0.8333333333333334,
-      "recall": 0.8333333333333334,
-      "f1-score": 0.8333333333333334,
-      "support": 6.0
-    },
-    "GET_RECEIPT": {
-      "precision": 0.8333333333333334,
-      "recall": 0.8333333333333334,
-      "f1-score": 0.8333333333333334,
-      "support": 6.0
+    "LIST_BILLERS": {
+      "precision": 0.6666666666666666,
+      "recall": 0.4,
+      "f1-score": 0.5,
+      "support": 5.0
     },
     "PAY_BUSINESS_INVOICE": {
-      "precision": 1.0,
+      "precision": 0.8333333333333334,
       "recall": 0.8333333333333334,
-      "f1-score": 0.9090909090909091,
+      "f1-score": 0.8333333333333334,
       "support": 6.0
     },
     "PAY_COUNCIL_RATES": {
-      "precision": 0.8571428571428571,
+      "precision": 0.6,
       "recall": 0.75,
-      "f1-score": 0.8,
+      "f1-score": 0.6666666666666666,
       "support": 8.0
     },
     "PAY_ELECTRICITY": {
+      "precision": 1.0,
+      "recall": 0.75,
+      "f1-score": 0.8571428571428571,
+      "support": 8.0
+    },
+    "PAY_FULL_AMOUNT": {
+      "precision": 0.25,
+      "recall": 0.16666666666666666,
+      "f1-score": 0.2,
+      "support": 6.0
+    },
+    "PAY_INSURANCE": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 5.0
+    },
+    "PAY_PARTIAL_AMOUNT": {
+      "precision": 1.0,
+      "recall": 0.6666666666666666,
+      "f1-score": 0.8,
+      "support": 6.0
+    },
+    "PAY_SCHOOL_FEES": {
+      "precision": 0.7272727272727273,
+      "recall": 0.8888888888888888,
+      "f1-score": 0.8,
+      "support": 9.0
+    },
+    "PAY_WATER": {
       "precision": 0.8333333333333334,
       "recall": 0.7142857142857143,
       "f1-score": 0.7692307692307693,
       "support": 7.0
     },
-    "PAY_FULL_AMOUNT": {
-      "precision": 0.4,
-      "recall": 0.3333333333333333,
-      "f1-score": 0.36363636363636365,
-      "support": 6.0
-    },
-    "PAY_PARTIAL_AMOUNT": {
+    "PAY_WIFI": {
       "precision": 1.0,
       "recall": 1.0,
       "f1-score": 1.0,
-      "support": 6.0
-    },
-    "PAY_SCHOOL_FEES": {
-      "precision": 1.0,
-      "recall": 0.7777777777777778,
-      "f1-score": 0.875,
-      "support": 9.0
-    },
-    "PAY_WATER": {
-      "precision": 0.8571428571428571,
-      "recall": 0.8571428571428571,
-      "f1-score": 0.8571428571428571,
-      "support": 7.0
+      "support": 5.0
     },
     "SCHEDULE_REMINDER": {
       "precision": 1.0,
-      "recall": 0.6666666666666666,
-      "f1-score": 0.8,
+      "recall": 0.8333333333333334,
+      "f1-score": 0.9090909090909091,
       "support": 6.0
     },
     "VIEW_OUTSTANDING_BILLS": {
@@ -95,24 +113,30 @@
       "f1-score": 0.5333333333333333,
       "support": 6.0
     },
-    "VIEW_TRANSACTIONS": {
-      "precision": 0.8571428571428571,
+    "VIEW_REMINDERS": {
+      "precision": 0.8,
       "recall": 1.0,
-      "f1-score": 0.9230769230769231,
+      "f1-score": 0.8888888888888888,
+      "support": 4.0
+    },
+    "VIEW_TRANSACTIONS": {
+      "precision": 0.5714285714285714,
+      "recall": 0.6666666666666666,
+      "f1-score": 0.6153846153846154,
       "support": 6.0
     },
-    "accuracy": 0.8085106382978723,
+    "accuracy": 0.7368421052631579,
     "macro avg": {
-      "precision": 0.8230725623582767,
-      "recall": 0.8047052154195011,
-      "f1-score": 0.8055284001712575,
-      "support": 94.0
+      "precision": 0.7564975148308482,
+      "recall": 0.7409171075837742,
+      "f1-score": 0.7392508401280332,
+      "support": 114.0
     },
     "weighted avg": {
-      "precision": 0.8275835866261398,
-      "recall": 0.8085106382978723,
-      "f1-score": 0.8094381682147639,
-      "support": 94.0
+      "precision": 0.7495633021948812,
+      "recall": 0.7368421052631579,
+      "f1-score": 0.7339728036403939,
+      "support": 114.0
     }
   },
   "license": "BSD-3-Clause (scikit-learn) / Proprietary Shawn Weights",

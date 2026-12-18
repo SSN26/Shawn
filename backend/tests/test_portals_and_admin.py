@@ -101,12 +101,12 @@ def test_hq_admin_rbac_and_maker_checker_dual_control(client):
         "/api/v1/admin/institutions/onboard",
         headers=maker_headers,
         json={
-            "code": "BCC-SANDBOX",
-            "name": "Bulawayo City Council (Sandbox)",
+            "code": "KWEKWE-SANDBOX",
+            "name": "Kwekwe City Council (Sandbox)",
             "institution_type": "municipality",
-            "contact_email": "rates@bulawayo.shawn.local",
-            "contact_phone": "+26329275011",
-            "city": "Bulawayo",
+            "contact_email": "rates@kwekwe.shawn.local",
+            "contact_phone": "+263552522301",
+            "city": "Kwekwe",
         },
     )
     assert onboard.status_code == 201

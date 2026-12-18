@@ -9,28 +9,29 @@ from typing import Any
 
 ENGLISH_MARKERS = {
     "check", "pay", "show", "balance", "rates", "school", "fees", "electricity",
-    "water", "receipt", "transactions", "remind", "cancel", "invoice", "outstanding",
-    "bills", "dollars", "worth", "please", "much", "owe", "my", "the",
+    "water", "receipt", "transactions", "remind", "reminders", "cancel", "invoice",
+    "outstanding", "bills", "dollars", "worth", "please", "much", "owe", "my",
+    "list", "schools", "councils", "wifi", "insurance", "which", "what",
 }
 
 SHONA_MARKERS = {
-    "mari", "yechikoro", "mwana", "vana", "kanzuru", "yekanzuru", "dzekanzuru", "wekanzuru",
+    "mari", "yechikoro", "mwana", "vana", "kanzuru", "makanzuru", "yekanzuru", "dzekanzuru", "wekanzuru",
     "mutero", "marates", "magetsi", "mvura", "yemvura", "remvura", "bhadhara", "kubhadhara",
     "ndibhadharirewo", "ndibhadharire", "ndinoda", "ndiratidze", "ratidza", "tarisa",
-    "risiti", "yeuchidzo", "ndiyeuchidze", "mwedzi", "unouya", "chikwereti", "zvikwereti",
+    "risiti", "yeuchidzo", "mayeuchidzo", "ndiyeuchidze", "mwedzi", "unouya", "chikwereti", "zvikwereti",
     "madhora", "emadhora", "yemadhora", "nemadhora", "mabhiri", "bhiri", "kanzura",
     "chidimbu", "chikamu", "izvozvi", "yese", "zvose", "chose", "ose", "ndipe", "ndipewo",
-    "tenga", "kutenga", "nditengerewo", "pamita", "akaunti", "kuchikoro", "fizi",
+    "tenga", "kutenga", "nditengerewo", "pamita", "akaunti", "kuchikoro", "zvikoro", "fizi",
     "ndinokwereta", "ndiudze", "yakawanda", "marii", "yasara", "akasara", "rakapfuura",
-    "mangwana", "svondo", "inivoisi", "mutengesi", "kubhanga", "chete",
+    "mangwana", "svondo", "inivoisi", "mutengesi", "kubhanga", "chete", "inishuwarenzi",
 }
 
 NDEBELE_MARKERS = {
-    "imali", "imbadalo", "yesikolo", "esikolweni", "isikolo", "umntwana", "abantwana",
-    "ikhansili", "yekhansili", "ekhansilini", "kumasipala", "imithelo", "emithelweni",
+    "imali", "imbadalo", "yesikolo", "esikolweni", "isikolo", "izikolo", "umntwana", "abantwana",
+    "ikhansili", "amakhansili", "yekhansili", "ekhansilini", "kumasipala", "imithelo", "emithelweni",
     "ugesi", "kagesi", "amanzi", "yamanzi", "lamanzi", "bhadala", "ukubhadala",
     "ngibhadalele", "ngifuna", "ngicela", "ngikhombise", "ngibonise", "khombisa",
-    "bonisa", "hlola", "irisithi", "ngiphe", "ngikhumbuze", "isikhumbuzo", "nyanga",
+    "bonisa", "hlola", "irisithi", "ngiphe", "ngikhumbuze", "isikhumbuzo", "izikhumbuzo", "nyanga",
     "ngenyanga", "ezayo", "izikwelede", "isikwelede", "amadola", "wamadola", "yamadola",
     "ngamadola", "amabhili", "ibhili", "khansela", "yekela", "ingxenye", "enxenyeni",
     "khathesi", "konke", "wonke", "zonke", "sonke", "amafizi", "ngikweleda", "malini",
@@ -45,17 +46,39 @@ MUNICIPALITIES = [
     "Mutare",
     "Gweru",
     "Chitungwiza",
-    "Kwekwe",
-    "Masvingo",
     "Victoria Falls",
+    "Masvingo",
+    "Kwekwe",
 ]
 
 KNOWN_INSTITUTIONS = [
+    # Schools
     ("St. George's College", "school_fees", ["st. george", "st george", "st georges"]),
     ("Arundel School", "school_fees", ["arundel"]),
     ("Prince Edward School", "school_fees", ["prince edward"]),
+    ("Dominican Convent High School", "school_fees", ["dominican", "convent"]),
+    ("Falcon College", "school_fees", ["falcon"]),
+    ("Chisipite Senior School", "school_fees", ["chisipite"]),
+    ("Hellenic Academy", "school_fees", ["hellenic"]),
+    ("Gateway High School", "school_fees", ["gateway"]),
+    # Councils
     ("Harare City Council", "council_rates", ["harare city council", "harare council", "kanzuru yeharare", "ikhansili yeharare"]),
     ("Bulawayo City Council", "council_rates", ["bulawayo city council", "bulawayo council"]),
+    ("Mutare City Council", "council_rates", ["mutare city council", "mutare council"]),
+    ("Gweru City Council", "council_rates", ["gweru city council", "gweru council"]),
+    ("Chitungwiza Municipality", "council_rates", ["chitungwiza municipality", "chitungwiza council"]),
+    ("Victoria Falls City Council", "council_rates", ["victoria falls council", "victoria falls city council"]),
+    ("Masvingo City Council", "council_rates", ["masvingo city council", "masvingo council"]),
+    # WiFi / Internet
+    ("TelOne Fibre & WiFi", "wifi_internet", ["telone", "tel one", "tel-one"]),
+    ("Liquid Home WiFi", "wifi_internet", ["liquid", "lquis", "liquid home", "liquid telecom"]),
+    ("ZOL Zimbabwe Fibre", "wifi_internet", ["zol"]),
+    # Insurance
+    ("CIMAS Medical Aid", "insurance", ["cimas"]),
+    ("Moonlight Funeral Assurance", "insurance", ["moonlight"]),
+    ("Nyaradzo Life & Funeral", "insurance", ["nyaradzo", "nyarazdo"]),
+    ("Doves Funeral Services", "insurance", ["doves"]),
+    # Utilities & Business
     ("ZETDC (ZESA)", "electricity", ["zesa", "zetdc", "izesa", "magetsi", "ugesi"]),
     ("Harare Water", "water", ["harare water"]),
     ("TechServe Solutions", "business_invoice", ["techserve", "tech serve"]),
@@ -96,7 +119,7 @@ def extract_entities(
     entities: dict[str, Any] = {}
     lowered = text.lower()
 
-    # 1. Currency detection (handles Shona/Ndebele noun prefixes e-/ye-/ne-/wa-/nga-)
+    # 1. Currency detection
     if re.search(r"\b(?:zig|zwg|zimbabwe\s+gold|bond)\b", lowered):
         entities["currency"] = "ZiG"
     elif re.search(r"\b(?:zar|rands?|marandi)\b", lowered):
@@ -106,7 +129,7 @@ def extract_entities(
     ):
         entities["currency"] = "USD"
 
-    # 2. Monetary amount extraction (strictly converted to normalized Decimal string)
+    # 2. Monetary amount extraction
     amount_patterns = [
         r"\$\s*(\d+(?:[.,]\d{1,2})?)",
         r"(\d+(?:[.,]\d{1,2})?)\s*(?:usd|zig|zwg|zar|dollars?|[eywn]?a?madhora|[wnya]?amadola(?:\s+angu)?|rands?)\b",
@@ -124,7 +147,7 @@ def extract_entities(
             except InvalidOperation:
                 pass
 
-    # 3. Transaction / Receipt / Invoice references
+    # 3. References (transactions, receipts, invoices, WiFi, Insurance policies)
     tx_ref = re.search(r"\b(SHN-\d{8}-[A-Z0-9]+|SHN-[A-Z0-9]+)\b", text, re.IGNORECASE)
     if tx_ref:
         entities["transaction_reference"] = tx_ref.group(1).upper()
@@ -134,13 +157,16 @@ def extract_entities(
     inv_ref = re.search(r"\b(INV-[A-Z0-9-]+)\b", text, re.IGNORECASE)
     if inv_ref:
         entities["invoice_number"] = inv_ref.group(1).upper()
+    policy_or_wifi = re.search(r"\b((?:TEL|LIQ|ZOL|CIM|MNL|NYR|DOV)-[A-Z0-9-]+)\b", text, re.IGNORECASE)
+    if policy_or_wifi:
+        entities["account_reference"] = policy_or_wifi.group(1).upper()
 
     # 4. Student number & property account & meter number
-    stu_num = re.search(r"\b((?:STU|SG|AR|PE)-[A-Z0-9-]+)\b", text, re.IGNORECASE)
+    stu_num = re.search(r"\b((?:STU|SG|AR|PE|DCH|FLC|CSS|HEL|GTH)-[A-Z0-9-]+)\b", text, re.IGNORECASE)
     if stu_num:
         entities["student_number"] = stu_num.group(1).upper()
 
-    prop_acct = re.search(r"\b((?:HCC|BCC|MCC|PROP)-[A-Z0-9-]+)\b", text, re.IGNORECASE)
+    prop_acct = re.search(r"\b((?:HCC|BCC|MCC|GCC|CHIT|VFCC|MVCC|PROP)-[A-Z0-9-]+)\b", text, re.IGNORECASE)
     if prop_acct:
         entities["property_account_number"] = prop_acct.group(1).upper()
     else:
@@ -167,16 +193,21 @@ def extract_entities(
 
     if "institution_name" not in entities and known_institutions:
         for inst in known_institutions:
-            if inst.lower() in lowered:
-                entities["institution_name"] = inst
+            clean_inst = inst.replace(" (Sandbox)", "").strip()
+            if clean_inst.lower() in lowered:
+                entities["institution_name"] = clean_inst
                 break
 
     # 7. Payment category explicit lexical clues (EN/SN/ND)
     if "payment_category" not in entities:
-        if any(k in lowered for k in ["school", "tuition", "levy", "yechikoro", "kuchikoro", "chikoro", "yesikolo", "esikolweni", "isikolo", "fizi", "amafizi"]):
+        if any(k in lowered for k in ["school", "tuition", "levy", "yechikoro", "kuchikoro", "chikoro", "zvikoro", "yesikolo", "esikolweni", "isikolo", "izikolo", "fizi", "amafizi"]):
             entities["payment_category"] = "school_fees"
-        elif any(k in lowered for k in ["rate", "council", "municipality", "kanzuru", "mutero", "marates", "ikhansili", "ekhansilini", "imithelo", "emithelweni", "irayithi", "masipala"]):
+        elif any(k in lowered for k in ["rate", "council", "municipality", "kanzuru", "makanzuru", "mutero", "marates", "ikhansili", "amakhansili", "ekhansilini", "imithelo", "emithelweni", "irayithi", "masipala"]):
             entities["payment_category"] = "council_rates"
+        elif any(k in lowered for k in ["wifi", "wi-fi", "internet", "fibre", "fiber", "telone", "liquid", "lquis", "zol"]):
+            entities["payment_category"] = "wifi_internet"
+        elif any(k in lowered for k in ["insurance", "policy", "medical aid", "funeral", "cimas", "moonlight", "nyaradzo", "nyarazdo", "doves", "inishuwarenzi"]):
+            entities["payment_category"] = "insurance"
         elif any(k in lowered for k in ["electric", "zesa", "zetdc", "power", "magetsi", "ugesi", "kagesi", "token", "itokheni"]):
             entities["payment_category"] = "electricity"
         elif any(k in lowered for k in ["water", "mvura", "amanzi"]):
@@ -198,7 +229,7 @@ def extract_entities(
         )
         if stu_name_m:
             candidate = stu_name_m.group(1)
-            if candidate not in {"City", "Council", "Harare", "Bulawayo", "EcoCash", "Paynow", "ZESA", "USD", "ZiG"}:
+            if candidate not in {"City", "Council", "Harare", "Bulawayo", "EcoCash", "Paynow", "ZESA", "USD", "ZiG", "TelOne", "Liquid", "ZOL", "CIMAS", "Moonlight", "Nyaradzo", "Doves"}:
                 entities["student_name"] = candidate
 
     # 9. Payment date / schedule phrase
@@ -215,8 +246,10 @@ def extract_entities(
             entities["payment_method"] = method
             break
 
-    # 11. Multi-child / batch flag
+    # 11. Repeat / Multi-child / Batch flags
     if any(k in lowered for k in ["two children", "all children", "both children", "vana vaviri", "abantwana ababili", "all my outstanding", "mabhiri angu ose", "wonke amabhili", "zvikwereti zvose", "zonke izikwelede"]):
         entities["batch_scope"] = "multiple"
+    if any(k in lowered for k in ["again", "repeat", "same amount", "same as last", "zvakare", "futhi"]):
+        entities["repeat_last"] = True
 
     return entities

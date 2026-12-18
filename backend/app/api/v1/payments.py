@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from app.ai.intelligence.financial_insights import get_spending_and_cashflow_insights
 from app.api.deps import enforce_rate_limit, get_current_user
 from app.core.database import get_db, to_money
+from app.integrations.directory_adapter import list_biller_catalog
 from app.integrations.registry import lookup_verified_bills
 from app.models.ai_voice import Notification, Reminder
 from app.models.institutions import Institution
@@ -31,6 +32,14 @@ from app.schemas.all import (
 
 
 router = APIRouter(tags=["Payments & Billing"], dependencies=[Depends(enforce_rate_limit)])
+
+
+@router.get("/bills/catalog")
+def get_biller_catalog(
+    category: str | None = None,
+    db: Session = Depends(get_db),
+) -> dict:
+    return {"billers": list_biller_catalog(db, category=category)}
 
 
 @router.get("/bills/outstanding")

@@ -1,6 +1,6 @@
 {
   "dataset_name": "shawn_multilingual_payment_intents",
-  "version_tag": "v1.1.0-synthetic",
+  "version_tag": "v1.2.0-synthetic",
   "source_type": "synthetic",
   "is_synthetic": true,
   "languages": [
@@ -14,17 +14,21 @@
     "PAY_COUNCIL_RATES",
     "PAY_ELECTRICITY",
     "PAY_WATER",
+    "PAY_WIFI",
+    "PAY_INSURANCE",
     "PAY_BUSINESS_INVOICE",
+    "LIST_BILLERS",
     "VIEW_TRANSACTIONS",
     "GET_RECEIPT",
     "SCHEDULE_REMINDER",
+    "VIEW_REMINDERS",
     "VIEW_OUTSTANDING_BILLS",
     "CANCEL_PAYMENT_REQUEST",
     "PAY_PARTIAL_AMOUNT",
     "PAY_FULL_AMOUNT",
     "CHECK_PAYMENT_STATUS"
   ],
-  "sample_count": 375,
-  "file_path": "C:\\Users\\nmoyo\\.gemini\\antigravity-ide\\scratch\\schoolenrol-saas\\Shawn\\ml\\datasets\\synthetic\\shawn_intents_v1.1.0-synthetic.jsonl",
-  "checksum_sha256": "1c6a3f4d8715adcb1392609aa1155d2e46df39cda2df042fc9a1a583aba83d84"
+  "sample_count": 453,
+  "file_path": "C:\\Users\\nmoyo\\.gemini\\antigravity-ide\\scratch\\schoolenrol-saas\\Shawn\\ml\\datasets\\synthetic\\shawn_intents_v1.2.0-synthetic.jsonl",
+  "checksum_sha256": "851bc8b8c7de5a4013041b1f00e979e3d80bb971b46b403966b9622dda058642"
 }

@@ -27,6 +27,11 @@ MESSAGES: dict[str, dict[str, str]] = {
         "account_not_found": "I could not find a linked account for that request. Please provide the student number, property account, or meter number.",
         "ask_amount": "Account {label} has balance {due} {ccy}. How much would you like to pay?",
         "zero_balance": "The verified balance for {label} is already 0.00 {ccy}. Please specify an amount if you want to make a credit payment.",
+        "billers_header": "Available verified billers you can pay:",
+        "billers_footer": "Reply with a biller name (and amount or account number) to prepare your payment.",
+        "no_reminders": "You currently have no scheduled reminders.",
+        "reminders_header": "Your scheduled payment reminders:",
+        "ask_catalog_account": "Selected {inst}. Please enter the account, student, or policy reference number to pay.",
     },
     "sn": {
         "clarify_fallback": "Ndapota tsanangurai zvakajeka kuti munoda kubhadhara kana kutarisa chii?",
@@ -51,6 +56,11 @@ MESSAGES: dict[str, dict[str, str]] = {
         "account_not_found": "Handina kuwana akaunti yakabatanidzwa yechikumbiro ichi. Ndapota ipai nhamba yemwana, yekanzuru, kana yemita.",
         "ask_amount": "Akaunti {label} ine chikwereti che {due} {ccy}. Munoda kubhadhara marii?",
         "zero_balance": "Chikwereti che {label} chava pa 0.00 {ccy}. Ndapota taurai mari yamunoda kubhadhara kana muchida kuisa kiredhiti.",
+        "billers_header": "Heano masangano akabvumidzwa amunogona kubhadhara:",
+        "billers_footer": "Taurai zita resangano (uye mari kana nhamba yeakaunti) kuti tigadzirire bhadharo.",
+        "no_reminders": "Parizvino hamuna mayeuchidzo akarongeka.",
+        "reminders_header": "Mayeuchidzo enyu ekubhadhara:",
+        "ask_catalog_account": "Masarudza {inst}. Ndapota ipai nhamba yeakaunti, yemwana, kana yepolicy kuti mubhadhare.",
     },
     "nd": {
         "clarify_fallback": "Sicela ucacise ukuthi ufuna ukubhadala noma ukuhlola yiphi i-akhawunti.",
@@ -75,6 +85,11 @@ MESSAGES: dict[str, dict[str, str]] = {
         "account_not_found": "Angitholanga i-akhawunti ehlanganisiweyo yaleso sicelo. Sicela unikeze inombolo yomntwana, yekhansili, noma yemitha.",
         "ask_amount": "I-akhawunti {label} ilesikwelede esingu {due} {ccy}. Ufuna ukubhadala malini?",
         "zero_balance": "Ibhalansi eqinisekisiweyo ye {label} isiku 0.00 {ccy}. Sicela usho imali ofuna ukuyibhadala uma ufuna ukufaka ikhredithi.",
+        "billers_header": "Nansi imikhakha eqinisekisiweyo ongayibhadala:",
+        "billers_footer": "Tjho ibizo lenhlangano (lemali noma inombolo ye-akhawunti) ukuze silungise ukubhadala.",
+        "no_reminders": "Okwamanje awulazo izikhumbuzo ezihleliweyo.",
+        "reminders_header": "Izikhumbuzo zakho zokubhadala:",
+        "ask_catalog_account": "Ukhethe i-{inst}. Sicela unikeze inombolo ye-akhawunti, yomntwana, noma ye-policy.",
     },
 }
 

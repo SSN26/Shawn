@@ -29,11 +29,190 @@ from app.models.payments import PaymentProvider
 from app.models.users import Guardian, User, UserProfile
 
 
+def _ensure_directory_catalog(db: Session, citizen: User) -> None:
+    """Idempotently seed extended Schools, Councils, WiFi (TelOne, Liquid Home, ZOL), and Insurance (CIMAS, Moonlight, Nyaradzo, Doves)."""
+    now = datetime.now(timezone.utc)
+
+    extra_schools = [
+        ("ARUNDEL-SANDBOX", "ARND01", "Arundel School (Sandbox)", "Harare", Decimal("520.0000")),
+        ("PRINCE-EDWARD-SANDBOX", "PE01", "Prince Edward School (Sandbox)", "Harare", Decimal("380.0000")),
+        ("DOMINICAN-SANDBOX", "DCH01", "Dominican Convent High School (Sandbox)", "Harare", Decimal("410.0000")),
+        ("FALCON-SANDBOX", "FLC01", "Falcon College (Sandbox)", "Esigodini", Decimal("650.0000")),
+        ("CHISIPITE-SANDBOX", "CSS01", "Chisipite Senior School (Sandbox)", "Harare", Decimal("490.0000")),
+        ("HELLENIC-SANDBOX", "HEL01", "Hellenic Academy (Sandbox)", "Harare", Decimal("540.0000")),
+        ("GATEWAY-SANDBOX", "GTH01", "Gateway High School (Sandbox)", "Harare", Decimal("360.0000")),
+    ]
+    for inst_code, school_code, name, city, tuition in extra_schools:
+        inst = db.execute(select(Institution).where(Institution.code == inst_code)).scalar_one_or_none()
+        if not inst:
+            inst = Institution(
+                code=inst_code,
+                name=name,
+                institution_type=InstitutionType.SCHOOL.value,
+                onboarding_status=OnboardingStatus.ACTIVE.value,
+                contact_email=f"bursar@{school_code.lower()}.shawn.local",
+                contact_phone="+263242700200",
+                city=city,
+                is_sandbox=True,
+            )
+            db.add(inst)
+            db.flush()
+            db.add(
+                School(
+                    institution_id=inst.id,
+                    school_code=school_code,
+                    name=name,
+                    tuition_fee_default=tuition,
+                    levy_fee_default=Decimal("75.0000"),
+                )
+            )
+            db.add(
+                Biller(
+                    institution_id=inst.id,
+                    biller_code=f"BLR-{school_code}-FEES",
+                    display_name=name.replace(" (Sandbox)", ""),
+                    category="school_fees",
+                )
+            )
+
+    extra_councils = [
+        ("BCC-SANDBOX", "BCC", "Bulawayo City Council (Sandbox)", "Bulawayo", "Bulawayo"),
+        ("MCC-SANDBOX", "MCC", "Mutare City Council (Sandbox)", "Mutare", "Manicaland"),
+        ("GCC-SANDBOX", "GCC", "Gweru City Council (Sandbox)", "Gweru", "Midlands"),
+        ("CHIT-SANDBOX", "CHIT", "Chitungwiza Municipality (Sandbox)", "Chitungwiza", "Harare Metropolitan"),
+        ("VFCC-SANDBOX", "VFCC", "Victoria Falls City Council (Sandbox)", "Victoria Falls", "Matabeleland North"),
+        ("MVCC-SANDBOX", "MVCC", "Masvingo City Council (Sandbox)", "Masvingo", "Masvingo"),
+    ]
+    for inst_code, c_code, name, city, province in extra_councils:
+        inst = db.execute(select(Institution).where(Institution.code == inst_code)).scalar_one_or_none()
+        if not inst:
+            inst = Institution(
+                code=inst_code,
+                name=name,
+                institution_type=InstitutionType.MUNICIPALITY.value,
+                onboarding_status=OnboardingStatus.ACTIVE.value,
+                contact_email=f"billing@{c_code.lower()}.shawn.local",
+                contact_phone="+263242750000",
+                city=city,
+                is_sandbox=True,
+            )
+            db.add(inst)
+            db.flush()
+            db.add(Municipality(institution_id=inst.id, council_code=c_code, name=name, province=province))
+            db.add(
+                Biller(
+                    institution_id=inst.id,
+                    biller_code=f"BLR-{c_code}-RATES",
+                    display_name=name.replace(" (Sandbox)", ""),
+                    category="council_rates",
+                )
+            )
+
+    wifi_providers = [
+        ("TELONE-SANDBOX", "BLR-TELONE", "TelOne Fibre & WiFi", "TEL-263-88412", Decimal("35.0000")),
+        ("LIQUID-SANDBOX", "BLR-LIQUID", "Liquid Home WiFi", "LIQ-550192", Decimal("49.0000")),
+        ("ZOL-SANDBOX", "BLR-ZOL", "ZOL Zimbabwe Fibre", "ZOL-771204", Decimal("45.0000")),
+    ]
+    for inst_code, b_code, name, acct_ref, due in wifi_providers:
+        inst = db.execute(select(Institution).where(Institution.code == inst_code)).scalar_one_or_none()
+        if not inst:
+            inst = Institution(
+                code=inst_code,
+                name=f"{name} (Sandbox)",
+                institution_type=InstitutionType.UTILITY.value,
+                onboarding_status=OnboardingStatus.ACTIVE.value,
+                contact_email=f"billing@{b_code.lower()}.shawn.local",
+                contact_phone="+263242790000",
+                city="Harare",
+                is_sandbox=True,
+            )
+            db.add(inst)
+            db.flush()
+            biller = Biller(
+                institution_id=inst.id,
+                biller_code=b_code,
+                display_name=name,
+                category="wifi_internet",
+            )
+            db.add(biller)
+            db.flush()
+            db.add(
+                OutstandingBill(
+                    user_id=citizen.id,
+                    institution_id=inst.id,
+                    biller_id=biller.id,
+                    category="wifi_internet",
+                    account_reference=acct_ref,
+                    account_label=f"{name} ({acct_ref})",
+                    currency="USD",
+                    amount_due=due,
+                    due_date=now + timedelta(days=10),
+                )
+            )
+
+    insurance_providers = [
+        ("CIMAS-SANDBOX", "BLR-CIMAS", "CIMAS Medical Aid", "CIM-901244", Decimal("65.0000")),
+        ("MOONLIGHT-SANDBOX", "BLR-MOONLIGHT", "Moonlight Funeral Assurance", "MNL-440912", Decimal("18.0000")),
+        ("NYARADZO-SANDBOX", "BLR-NYARADZO", "Nyaradzo Life & Funeral", "NYR-773105", Decimal("25.0000")),
+        ("DOVES-SANDBOX", "BLR-DOVES", "Doves Funeral Services", "DOV-318920", Decimal("20.0000")),
+    ]
+    for inst_code, b_code, name, policy_ref, due in insurance_providers:
+        inst = db.execute(select(Institution).where(Institution.code == inst_code)).scalar_one_or_none()
+        if not inst:
+            inst = Institution(
+                code=inst_code,
+                name=f"{name} (Sandbox)",
+                institution_type=InstitutionType.BUSINESS.value,
+                onboarding_status=OnboardingStatus.ACTIVE.value,
+                contact_email=f"policies@{b_code.lower()}.shawn.local",
+                contact_phone="+263242780000",
+                city="Harare",
+                is_sandbox=True,
+            )
+            db.add(inst)
+            db.flush()
+            biller = Biller(
+                institution_id=inst.id,
+                biller_code=b_code,
+                display_name=name,
+                category="insurance",
+            )
+            db.add(biller)
+            db.flush()
+            db.add(
+                OutstandingBill(
+                    user_id=citizen.id,
+                    institution_id=inst.id,
+                    biller_id=biller.id,
+                    category="insurance",
+                    account_reference=policy_ref,
+                    account_label=f"{name} Policy ({policy_ref})",
+                    currency="USD",
+                    amount_due=due,
+                    due_date=now + timedelta(days=12),
+                )
+            )
+
+    for intent_name in ("PAY_WIFI", "PAY_INSURANCE", "LIST_BILLERS", "VIEW_REMINDERS"):
+        exists_int = db.execute(select(AIIntent).where(AIIntent.name == intent_name)).scalar_one_or_none()
+        if not exists_int:
+            db.add(
+                AIIntent(
+                    name=intent_name,
+                    description=f"Canonical Shawn payment intent: {intent_name}",
+                    requires_authorization=intent_name.startswith("PAY_"),
+                )
+            )
+
+    db.commit()
+
+
 def seed_sandbox_data(db: Session) -> dict:
     """Seed clearly-labelled sandbox institutions, providers, fee rules, and demo accounts."""
     existing_citizen = db.execute(select(User).where(User.email == "tendai.moyo@shawn.local")).scalar_one_or_none()
     if existing_citizen:
-        return {"seeded": False, "message": "Sandbox data already present."}
+        _ensure_directory_catalog(db, existing_citizen)
+        return {"seeded": False, "message": "Sandbox data synced with biller catalog."}
 
     now = datetime.now(timezone.utc)
 
@@ -475,4 +654,5 @@ def seed_sandbox_data(db: Session) -> dict:
     )
 
     db.commit()
+    _ensure_directory_catalog(db, citizen)
     return {"seeded": True, "citizen_email": citizen.email}

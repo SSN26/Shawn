@@ -149,8 +149,10 @@ class ShawnNLUEngine:
             if "payment_category" not in entities and ctx["active_bill"].get("category"):
                 entities["payment_category"] = ctx["active_bill"]["category"]
 
-        # Guard against initiating a payment when user clearly asked a balance/list inquiry without a pay/buy verb
+        # Guard against initiating a payment when user clearly asked a balance/list/reminder inquiry without a pay/buy verb
         low_text = cleaned.lower()
+        has_list_cue = any(k in low_text for k in ("list ", "which ", "what bills can", "supported", "pick a ", "zvikoro zvose", "makanzuru ose", "makambani", "izikolo ezikhona", "amakhansili", "izinkampani"))
+        has_reminder_view_cue = any(k in low_text for k in ("my reminders", "scheduled reminders", "what reminders", "mayeuchidzo angu", "mareminders", "izikhumbuzo zami"))
         has_inquiry_cue = any(
             k in low_text
             for k in (
@@ -167,12 +169,35 @@ class ShawnNLUEngine:
                 "bhadala", "ngibhadalele", "thenga", "ngithengele", "faka ",
             )
         )
-        if has_inquiry_cue and not has_pay_verb and intent.startswith("PAY_"):
+        has_receipt_cue = any(k in low_text for k in ("receipt", "risiti", "irisithi", "proof of payment", "humbowo", "ubufakazi"))
+        has_history_cue = any(k in low_text for k in ("transactions", "payment history", "what did i pay", "mabhadharo", "nhoroondo", "umlando"))
+        if has_receipt_cue and not has_pay_verb:
+            intent = "GET_RECEIPT"
+            confidence = max(confidence, 0.80)
+        elif has_history_cue and not has_pay_verb:
+            intent = "VIEW_TRANSACTIONS"
+            confidence = max(confidence, 0.80)
+        elif has_list_cue and not has_pay_verb:
+            intent = "LIST_BILLERS"
+            confidence = max(confidence, 0.78)
+        elif has_reminder_view_cue and not has_pay_verb:
+            intent = "VIEW_REMINDERS"
+            confidence = max(confidence, 0.78)
+        elif has_inquiry_cue and not has_pay_verb and intent.startswith("PAY_"):
             if any(k in low_text for k in ("all ", "bills", "ose", "mabhiri", "zvikwereti", "wonke", "zonke", "amabhili", "izikwelede")):
                 intent = "VIEW_OUTSTANDING_BILLS"
             else:
                 intent = "CHECK_BALANCE"
             confidence = max(confidence, 0.74)
+
+        # Direct entity disambiguation for WiFi & Insurance names when classifier leans generic
+        if has_pay_verb or entities.get("amount"):
+            if entities.get("payment_category") == "wifi_internet" and intent not in ("CHECK_BALANCE", "VIEW_TRANSACTIONS", "GET_RECEIPT", "SCHEDULE_REMINDER"):
+                intent = "PAY_WIFI"
+                confidence = max(confidence, 0.78)
+            elif entities.get("payment_category") == "insurance" and intent not in ("CHECK_BALANCE", "VIEW_TRANSACTIONS", "GET_RECEIPT", "SCHEDULE_REMINDER"):
+                intent = "PAY_INSURANCE"
+                confidence = max(confidence, 0.78)
 
         # Standalone numeric reply when following up on an active bill or awaiting amount
         if "amount" not in entities and (ctx.get("awaiting_slot") == "amount" or ctx.get("active_bill")):

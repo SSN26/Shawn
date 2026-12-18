@@ -110,6 +110,71 @@ def test_shona_and_ndebele_full_orchestrator_flows(client):
     assert "sesikhanseliwe" in nd3["reply"]
 
 
+def test_biller_catalog_wifi_insurance_and_ai_memory(client):
+    headers = auth_headers(client, "tendai.moyo@shawn.local", "ShawnCitizen2026!")
+
+    # 1. Verify /bills/catalog includes Schools, Councils, WiFi (TelOne, Liquid Home, ZOL), Insurance (CIMAS, Moonlight, Nyaradzo, Doves)
+    catalog = client.get("/api/v1/bills/catalog", headers=headers).json()["billers"]
+    names = " | ".join(b["display_name"] for b in catalog)
+    for expected in (
+        "St. George's College",
+        "Arundel School",
+        "Harare City Council",
+        "Bulawayo City Council",
+        "TelOne Fibre & WiFi",
+        "Liquid Home WiFi",
+        "ZOL Zimbabwe Fibre",
+        "CIMAS Medical Aid",
+        "Moonlight Funeral Assurance",
+        "Nyaradzo Life & Funeral",
+        "Doves Funeral Services",
+    ):
+        assert expected in names, f"Missing {expected} in catalog"
+
+    # 2. List schools & councils via AI
+    schools_q = client.post("/api/v1/ai/chat", headers=headers, json={"message": "List all schools I can pay"}).json()
+    assert schools_q["intent"] == "LIST_BILLERS"
+    assert "Arundel School" in schools_q["reply"]
+
+    councils_q = client.post("/api/v1/ai/chat", headers=headers, json={"message": "List all city councils"}).json()
+    assert councils_q["intent"] == "LIST_BILLERS"
+    assert "Bulawayo City Council" in councils_q["reply"]
+
+    # 3. Typo-tolerant WiFi ("lquis") & Insurance ("nyarazdo") + PIN execution + memory recall
+    lquis_prep = client.post("/api/v1/ai/chat", headers=headers, json={"message": "Pay my lquis wifi"}).json()
+    assert lquis_prep["intent"] == "PAY_WIFI"
+    assert lquis_prep["workflow_state"] == "AWAITING_AUTHORIZATION"
+    assert "Liquid Home" in lquis_prep["pending_authorization"]["recipient_institution"]
+
+    nyar_prep = client.post("/api/v1/ai/chat", headers=headers, json={"message": "Pay nyarazdo policy $25"}).json()
+    assert nyar_prep["intent"] == "PAY_INSURANCE"
+    assert nyar_prep["workflow_state"] == "AWAITING_AUTHORIZATION"
+    tx_id = nyar_prep["pending_authorization"]["transaction_id"]
+
+    auth_res = client.post(
+        f"/api/v1/payments/{tx_id}/authorize",
+        headers=headers,
+        json={"pin": "1234", "confirmed": True},
+    )
+    assert auth_res.status_code == 200
+    assert auth_res.json()["status"] == "SUCCESSFUL"
+
+    # 4. Recall receipt by biller name + remember transactions + repeat last insurance payment + reminders
+    rcp_q = client.post("/api/v1/ai/chat", headers=headers, json={"message": "Get my Nyaradzo receipt"}).json()
+    assert rcp_q["intent"] == "GET_RECEIPT"
+    assert auth_res.json()["receipt"]["receipt_number"] in rcp_q["reply"]
+
+    repeat_q = client.post("/api/v1/ai/chat", headers=headers, json={"message": "Pay Nyaradzo again"}).json()
+    assert repeat_q["workflow_state"] == "AWAITING_AUTHORIZATION"
+    assert repeat_q["pending_authorization"]["amount"] == "25.00"
+
+    rem_add = client.post("/api/v1/ai/chat", headers=headers, json={"message": "Remind me to pay CIMAS next month"}).json()
+    assert rem_add["intent"] == "SCHEDULE_REMINDER"
+    rem_list = client.post("/api/v1/ai/chat", headers=headers, json={"message": "Show my reminders"}).json()
+    assert rem_list["intent"] == "VIEW_REMINDERS"
+    assert "Reminder" in rem_list["reply"]
+
+
 def test_consented_anonymization_and_opt_out(tmp_path: Path):
     out_file = tmp_path / "consented.jsonl"
     denied = capture_consented_example(

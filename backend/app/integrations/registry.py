@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.integrations.base import InstitutionPostingResult, VerifiedBillItem
 from app.integrations.business_adapter import BusinessAdapter
+from app.integrations.directory_adapter import DirectoryBillerAdapter
 from app.integrations.municipality_adapter import MunicipalityAdapter
 from app.integrations.school_adapter import SchoolAdapter
 from app.integrations.utility_adapter import UtilityAdapter
@@ -17,6 +18,7 @@ school_adapter = SchoolAdapter()
 municipality_adapter = MunicipalityAdapter()
 utility_adapter = UtilityAdapter()
 business_adapter = BusinessAdapter()
+directory_adapter = DirectoryBillerAdapter()
 
 
 def lookup_verified_bills(
@@ -38,6 +40,10 @@ def lookup_verified_bills(
     if category in (None, "water"):
         results.extend(utility_adapter.lookup_accounts(db, user_id=user_id, account_reference=account_reference, query_name=query_name, utility_type="water"))
         results.extend(municipality_adapter.lookup_accounts(db, user_id=user_id, account_reference=account_reference, query_name=query_name, bill_subtype="water"))
+    if category in (None, "wifi_internet"):
+        results.extend(directory_adapter.lookup_accounts(db, user_id=user_id, category="wifi_internet", account_reference=account_reference, query_name=query_name))
+    if category in (None, "insurance"):
+        results.extend(directory_adapter.lookup_accounts(db, user_id=user_id, category="insurance", account_reference=account_reference, query_name=query_name))
     if category in (None, "business_invoice"):
         results.extend(business_adapter.lookup_accounts(db, user_id=user_id, account_reference=account_reference, query_name=query_name))
     return results
@@ -55,15 +61,22 @@ def post_payment_to_institution(
 ) -> InstitutionPostingResult:
     """Post a verified, provider-confirmed settlement to the destination institution adapter."""
     if category == "school_fees":
-        return school_adapter.apply_payment(db, institution_id=institution_id, account_reference=account_reference, amount=amount, currency=currency, transaction_reference=transaction_reference)
+        res = school_adapter.apply_payment(db, institution_id=institution_id, account_reference=account_reference, amount=amount, currency=currency, transaction_reference=transaction_reference)
+        if res.posted:
+            return res
+        return directory_adapter.apply_payment(db, institution_id=institution_id, account_reference=account_reference, amount=amount, currency=currency, transaction_reference=transaction_reference)
     if category == "council_rates":
-        return municipality_adapter.apply_payment(db, institution_id=institution_id, account_reference=account_reference, amount=amount, currency=currency, transaction_reference=transaction_reference, bill_subtype="council_rates")
+        res = municipality_adapter.apply_payment(db, institution_id=institution_id, account_reference=account_reference, amount=amount, currency=currency, transaction_reference=transaction_reference, bill_subtype="council_rates")
+        if res.posted:
+            return res
+        return directory_adapter.apply_payment(db, institution_id=institution_id, account_reference=account_reference, amount=amount, currency=currency, transaction_reference=transaction_reference)
     if category in ("electricity", "water"):
-        # Check utility account first; fallback to municipal water if municipal property
         res = utility_adapter.apply_payment(db, institution_id=institution_id, account_reference=account_reference, amount=amount, currency=currency, transaction_reference=transaction_reference)
         if not res.posted and category == "water":
             return municipality_adapter.apply_payment(db, institution_id=institution_id, account_reference=account_reference, amount=amount, currency=currency, transaction_reference=transaction_reference, bill_subtype="water")
         return res
+    if category in ("wifi_internet", "insurance"):
+        return directory_adapter.apply_payment(db, institution_id=institution_id, account_reference=account_reference, amount=amount, currency=currency, transaction_reference=transaction_reference)
     if category == "business_invoice":
         return business_adapter.apply_payment(db, institution_id=institution_id, account_reference=account_reference, amount=amount, currency=currency, transaction_reference=transaction_reference)
     return InstitutionPostingResult(posted=False, institution_receipt_ref="", message=f"Unsupported category: {category}")

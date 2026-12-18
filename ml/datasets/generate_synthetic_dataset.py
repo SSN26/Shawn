@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 
-DATASET_VERSION = "v1.1.0-synthetic"
+DATASET_VERSION = "v1.2.0-synthetic"
 
 CANONICAL_INTENTS = [
     "CHECK_BALANCE",
@@ -20,10 +20,14 @@ CANONICAL_INTENTS = [
     "PAY_COUNCIL_RATES",
     "PAY_ELECTRICITY",
     "PAY_WATER",
+    "PAY_WIFI",
+    "PAY_INSURANCE",
     "PAY_BUSINESS_INVOICE",
+    "LIST_BILLERS",
     "VIEW_TRANSACTIONS",
     "GET_RECEIPT",
     "SCHEDULE_REMINDER",
+    "VIEW_REMINDERS",
     "VIEW_OUTSTANDING_BILLS",
     "CANCEL_PAYMENT_REQUEST",
     "PAY_PARTIAL_AMOUNT",
@@ -476,6 +480,112 @@ def _build_templates() -> list[tuple[str, str, list[str]]]:
             "Bhadala yonke imali yekhansili",
             "Bhadala imali yonke eseleyo",
             "Qeda wonke amabhili ami",
+        ]),
+        # PAY_WIFI
+        ("PAY_WIFI", "en", [
+            "Pay my TelOne WiFi bill",
+            "Pay Liquid Home internet $49",
+            "Pay ZOL fibre bill",
+            "Pay my lquis wifi",
+            "Settle TelOne fibre account TEL-263-88412",
+            "Pay $45 for ZOL internet",
+            "Top up my WiFi subscription",
+            "Pay Liquid Telecom home internet",
+        ]),
+        ("PAY_WIFI", "sn", [
+            "Bhadhara WiFi yangu yeTelOne",
+            "Bhadhara internet yeLiquid Home $49",
+            "Bhadhara ZOL fibre yangu",
+            "Ndinoda kubhadhara mari yeWiFi",
+            "Bhadhara lquis wifi madhora 49",
+            "Isa mari painternet yeTelOne",
+        ]),
+        ("PAY_WIFI", "nd", [
+            "Bhadala i-WiFi yami yeTelOne",
+            "Bhadala i-internet yeLiquid Home $49",
+            "Bhadala i-ZOL fibre yami",
+            "Ngifuna ukubhadala imali ye-WiFi",
+            "Bhadala lquis wifi amadola angu 49",
+            "Faka imali ku-internet yeTelOne",
+        ]),
+        # PAY_INSURANCE
+        ("PAY_INSURANCE", "en", [
+            "Pay my CIMAS medical aid",
+            "Pay Moonlight insurance $18",
+            "Pay Nyaradzo funeral policy",
+            "Pay nyarazdo policy $25",
+            "Pay Doves funeral cover $20",
+            "Settle my insurance premium",
+            "Pay CIMAS policy CIM-901244",
+            "Pay Nyaradzo policy NYR-773105",
+        ]),
+        ("PAY_INSURANCE", "sn", [
+            "Bhadhara CIMAS medical aid yangu",
+            "Bhadhara inishuwarenzi yeMoonlight $18",
+            "Bhadhara Nyaradzo yangu",
+            "Bhadhara Doves madhora 20",
+            "Ndinoda kubhadhara policy yeNyaradzo",
+            "Bhadhara mari yeinishuwarenzi",
+        ]),
+        ("PAY_INSURANCE", "nd", [
+            "Bhadala i-CIMAS medical aid yami",
+            "Bhadala i-insurance yeMoonlight $18",
+            "Bhadala i-Nyaradzo yami",
+            "Bhadala i-Doves amadola angu 20",
+            "Ngifuna ukubhadala i-policy yeNyaradzo",
+            "Bhadala imali ye-insurance",
+        ]),
+        # LIST_BILLERS
+        ("LIST_BILLERS", "en", [
+            "List all schools I can pay",
+            "Show me the list of schools",
+            "List all city councils",
+            "Which councils are supported?",
+            "Show WiFi providers",
+            "List insurance companies",
+            "What bills can I pay on Shawn?",
+            "Pick a school from the list",
+        ]),
+        ("LIST_BILLERS", "sn", [
+            "Ndiratidze zvikoro zvose zviripo",
+            "Ndezvipi zvikoro zvandingabhadhara?",
+            "Ndiratidze makanzuru ose",
+            "Ndeapi makambani eWiFi aripo?",
+            "Ndiratidze makambani einishuwarenzi",
+            "Ndeapi mabhiri andinogona kubhadhara?",
+        ]),
+        ("LIST_BILLERS", "nd", [
+            "Ngikhombise zonke izikolo ezikhona",
+            "Yiziphi izikolo engingazibhadala?",
+            "Ngikhombise wonke amakhansili",
+            "Yiziphi izinkampani ze-WiFi ezikhona?",
+            "Ngikhombise izinkampani ze-insurance",
+            "Yimaphi amabhili engingawabhadala?",
+        ]),
+        # VIEW_REMINDERS
+        ("VIEW_REMINDERS", "en", [
+            "Show my reminders",
+            "What payment reminders do I have?",
+            "List my scheduled reminders",
+            "Remind me what reminders are active",
+            "Check my upcoming reminders",
+            "View all my payment alerts and reminders",
+        ]),
+        ("VIEW_REMINDERS", "sn", [
+            "Ndiratidze mayeuchidzo angu",
+            "Ndeapi mareminders andinawo?",
+            "Tarisa mayeuchidzo angu akarongeka",
+            "Ndine yeuchidzo dzipi dziripo?",
+            "Ratidza list yemareminders angu",
+            "Ndiudze mayeuchidzo ari kuuya",
+        ]),
+        ("VIEW_REMINDERS", "nd", [
+            "Ngikhombise izikhumbuzo zami",
+            "Yiziphi izikhumbuzo engilazo?",
+            "Hlola izikhumbuzo zami ezihleliweyo",
+            "Ngilaziphi i-reminders ezikhona?",
+            "Bonisa uhlu lwezikhumbuzo zami",
+            "Ngitshela izikhumbuzo ezizayo",
         ]),
         # CHECK_PAYMENT_STATUS
         ("CHECK_PAYMENT_STATUS", "en", [

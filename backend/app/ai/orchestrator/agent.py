@@ -21,6 +21,7 @@ from app.core.database import to_money
 from app.core.logging import AI_INTENT_COUNTER
 from app.core.redis_client import cache_client
 from app.integrations.base import VerifiedBillItem
+from app.integrations.directory_adapter import list_biller_catalog
 from app.integrations.registry import lookup_verified_bills
 from app.models.ai_voice import Conversation, ConversationMessage, Reminder
 from app.models.billing import BillStatus, OutstandingBill
@@ -243,16 +244,66 @@ class ShawnAgentOrchestrator:
         intent = nlu.intent
         lang = nlu.language
 
-        # Follow-up continuity: if waiting for clarification/amount on an active bill
-        if ctx.get("awaiting_slot") and ("amount" in entities or "meter_number" in entities or "student_name" in entities):
+        # Follow-up continuity: if waiting for clarification/amount/account_reference on an active bill or selected catalog biller
+        if ctx.get("awaiting_slot") and (
+            "amount" in entities
+            or "meter_number" in entities
+            or "student_name" in entities
+            or "student_number" in entities
+            or "property_account_number" in entities
+            or "account_reference" in entities
+            or "institution_name" in entities
+        ):
             merged = {**ctx.get("pending_entities", {}), **entities}
             entities = merged
             intent = ctx.get("pending_intent", intent)
+            ctx.pop("awaiting_slot", None)
+        elif ctx.get("awaiting_slot") == "catalog_account_reference" and raw_text.strip():
+            # User replied with an explicit account/student/policy number (e.g., "AR-2026-101")
+            entities = {**ctx.get("pending_entities", {}), **entities, "account_reference": raw_text.strip().upper()}
+            intent = ctx.get("pending_intent", "PAY_SCHOOL_FEES")
             ctx.pop("awaiting_slot", None)
 
         # 1. Ambiguous with no entities -> ask clarification
         if nlu.is_ambiguous and not entities and not ctx.get("active_bill"):
             return nlu.clarification_prompt or t_msg(lang, "clarify_fallback"), "AWAITING_CLARIFICATION", None, {}
+
+        # 1b. LIST_BILLERS (schools, councils, wifi, insurance, all)
+        if intent == "LIST_BILLERS":
+            cat = entities.get("payment_category")
+            billers = list_biller_catalog(db, category=cat)
+            ctx["listed_category"] = cat
+            lines = [f"• {b['display_name']} ({b['category'].replace('_', ' ')}) — {b['city']}" for b in billers]
+            summary = f"{t_msg(lang, 'billers_header')}\n" + "\n".join(lines) + f"\n{t_msg(lang, 'billers_footer')}"
+            return summary, "BILLERS_LISTED", None, {"billers": billers}
+
+        # 1c. VIEW_REMINDERS (recall scheduled reminders)
+        if intent == "VIEW_REMINDERS":
+            rems = db.execute(
+                select(Reminder)
+                .where(Reminder.user_id == user.id, Reminder.status != "cancelled")
+                .order_by(Reminder.remind_at.asc())
+            ).scalars().all()
+            if not rems:
+                return t_msg(lang, "no_reminders"), "IDLE", None, {"reminders": []}
+            lines = [
+                f"• {r.title} ({r.category.replace('_', ' ')}) — {r.remind_at.strftime('%Y-%m-%d')}"
+                + (f" [{to_money(r.expected_amount)} {r.currency}]" if r.expected_amount else "")
+                + f" ({r.status})"
+                for r in rems
+            ]
+            return f"{t_msg(lang, 'reminders_header')}\n" + "\n".join(lines), "IDLE", None, {
+                "reminders": [
+                    {
+                        "id": r.id,
+                        "title": r.title,
+                        "category": r.category,
+                        "remind_at": r.remind_at.isoformat(),
+                        "status": r.status,
+                    }
+                    for r in rems
+                ]
+            }
 
         # 2. CANCEL_PAYMENT_REQUEST
         if intent == "CANCEL_PAYMENT_REQUEST":
@@ -368,15 +419,31 @@ class ShawnAgentOrchestrator:
                 {"transaction_reference": tx.transaction_reference, "status": tx.status},
             )
 
-        # 6. GET_RECEIPT
+        # 6. GET_RECEIPT (supports receipt_number, institution/biller filter, or latest)
         if intent == "GET_RECEIPT":
             rcp_num = entities.get("receipt_number")
+            inst_filter = entities.get("institution_name")
+            cat_filter = entities.get("payment_category")
             stmt = select(Receipt).where(Receipt.user_id == user.id)
             if rcp_num:
                 stmt = stmt.where(Receipt.receipt_number == rcp_num)
+                rcp = db.execute(stmt).scalars().first()
+            elif inst_filter or cat_filter:
+                all_rcps = db.execute(stmt.order_by(Receipt.created_at.desc())).scalars().all()
+                rcp = None
+                for cand in all_rcps:
+                    inst_obj = db.get(Institution, cand.institution_id)
+                    tx_obj = db.get(PaymentTransaction, cand.transaction_id)
+                    if inst_filter and inst_obj and inst_filter.lower().split()[0] in inst_obj.name.lower():
+                        rcp = cand
+                        break
+                    if cat_filter and tx_obj and tx_obj.category == cat_filter:
+                        rcp = cand
+                        break
+                if rcp is None and all_rcps:
+                    rcp = all_rcps[0]
             else:
-                stmt = stmt.order_by(Receipt.created_at.desc())
-            rcp = db.execute(stmt).scalars().first()
+                rcp = db.execute(stmt.order_by(Receipt.created_at.desc())).scalars().first()
             if not rcp:
                 return t_msg(lang, "no_receipt"), "IDLE", None, {}
             msg = t_msg(lang, "receipt_ready", rcp=rcp.receipt_number, amt=to_money(rcp.amount), ccy=rcp.currency)
@@ -438,11 +505,31 @@ class ShawnAgentOrchestrator:
             "PAY_COUNCIL_RATES": "council_rates",
             "PAY_ELECTRICITY": "electricity",
             "PAY_WATER": "water",
+            "PAY_WIFI": "wifi_internet",
+            "PAY_INSURANCE": "insurance",
             "PAY_BUSINESS_INVOICE": "business_invoice",
         }
         category = entities.get("payment_category") or category_map.get(intent)
         if not category and ctx.get("active_bill"):
             category = ctx["active_bill"]["category"]
+
+        # Intelligent repeat-last-payment recall from transaction history
+        if entities.get("repeat_last"):
+            hist_stmt = select(PaymentTransaction).where(
+                PaymentTransaction.user_id == user.id,
+                PaymentTransaction.status == TransactionStatus.SUCCESSFUL.value,
+            )
+            if category:
+                hist_stmt = hist_stmt.where(PaymentTransaction.category == category)
+            prev_tx = db.execute(hist_stmt.order_by(PaymentTransaction.created_at.desc())).scalars().first()
+            if prev_tx:
+                inst_obj = db.get(Institution, prev_tx.institution_id)
+                entities.setdefault("amount", str(to_money(prev_tx.amount)))
+                entities.setdefault("currency", prev_tx.currency)
+                entities.setdefault("account_reference", prev_tx.account_reference)
+                if inst_obj:
+                    entities.setdefault("institution_name", inst_obj.name)
+                category = prev_tx.category
 
         lang = nlu.language
         # Multi-bill "pay all outstanding bills" or "pay fees for two children"
@@ -494,6 +581,7 @@ class ShawnAgentOrchestrator:
             or entities.get("property_account_number")
             or entities.get("meter_number")
             or entities.get("invoice_number")
+            or entities.get("account_reference")
         )
         query_name = entities.get("student_name") or entities.get("municipality") or entities.get("institution_name")
 
@@ -523,6 +611,39 @@ class ShawnAgentOrchestrator:
                 )
             if bills:
                 target_bill = bills[0]
+
+        # Catalog fallback: allow paying any directory-listed School, Council, WiFi, or Insurance biller!
+        if not target_bill and (query_name or category):
+            catalog = list_biller_catalog(db, category=category)
+            matched_cat = None
+            if query_name:
+                q_low = query_name.lower().replace(" (sandbox)", "")
+                for item in catalog:
+                    if q_low in item["display_name"].lower() or q_low in item["institution_name"].lower():
+                        matched_cat = item
+                        break
+            if matched_cat:
+                if not acct_ref:
+                    ctx["awaiting_slot"] = "catalog_account_reference"
+                    ctx["pending_intent"] = intent
+                    ctx["pending_entities"] = {**entities, "institution_name": matched_cat["display_name"], "payment_category": matched_cat["category"]}
+                    return (
+                        t_msg(lang, "ask_catalog_account", inst=matched_cat["display_name"]),
+                        "COLLECTING_SLOTS",
+                        None,
+                        {"biller": matched_cat},
+                    )
+                target_bill = VerifiedBillItem(
+                    institution_id=matched_cat["institution_id"],
+                    institution_name=matched_cat["institution_name"],
+                    biller_id=matched_cat["biller_id"],
+                    category=matched_cat["category"],
+                    account_reference=acct_ref,
+                    account_label=f"{matched_cat['display_name']} ({acct_ref})",
+                    amount_due=to_money(entities["amount"]) if entities.get("amount") else Decimal("0.00"),
+                    currency=entities.get("currency", "USD"),
+                    supports_partial=matched_cat["supports_partial"],
+                )
 
         if not target_bill:
             ctx["awaiting_slot"] = "account_reference"
