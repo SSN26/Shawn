@@ -1,0 +1,25 @@
+{
+  "title": "$hawn Platform Telemetry Overview",
+  "uid": "shawn-overview-v1",
+  "schemaVersion": 39,
+  "panels": [
+    {
+      "id": 1,
+      "title": "Payments by Status & Currency",
+      "type": "timeseries",
+      "targets": [{ "expr": "rate(shawn_payments_total[5m])" }]
+    },
+    {
+      "id": 2,
+      "title": "AI Intent Classifications by Language",
+      "type": "timeseries",
+      "targets": [{ "expr": "rate(shawn_ai_intents_total[5m])" }]
+    },
+    {
+      "id": 3,
+      "title": "Voice Pipeline Latency (p95)",
+      "type": "timeseries",
+      "targets": [{ "expr": "histogram_quantile(0.95, rate(shawn_voice_pipeline_seconds_bucket[5m]))" }]
+    }
+  ]
+}

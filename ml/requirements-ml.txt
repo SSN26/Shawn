@@ -1,0 +1,9 @@
+# Full self-hosted ML & Voice runtime dependencies (for GPU / Docker ML nodes)
+# Base Scikit-learn / NumPy / SciPy / Joblib stack is in backend/requirements.txt
+torch>=2.5.0
+xgboost>=2.1.0
+transformers>=4.46.0
+spacy>=3.8.0
+vosk>=0.3.45
+# piper-tts>=1.2.0  # Self-hosted neural TTS binary/package (see infra/docker/Dockerfile.backend)
+# nemo_toolkit[asr]>=2.0.0  # Optional NVIDIA NeMo ASR runtime for GPU clusters

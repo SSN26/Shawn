@@ -1,0 +1,48 @@
+{
+  "metadata": {
+    "name": "shawn_zimbabwe_financial_glossary",
+    "version": "1.0.0",
+    "source_type": "synthetic_domain_curated",
+    "languages": ["en", "sn", "nd"],
+    "currencies": ["USD", "ZiG", "ZAR"]
+  },
+  "currency_aliases": {
+    "USD": ["usd", "$", "us$", "dollars", "dollar", "us dollars", "madhora", "amadola"],
+    "ZiG": ["zig", "zimbabwe gold", "zig$", "zwg", "bond"],
+    "ZAR": ["zar", "rand", "rands", "marandi"]
+  },
+  "payment_methods": {
+    "ecocash": ["ecocash", "eco cash", "ecocash wallet"],
+    "onemoney": ["onemoney", "one money"],
+    "innbucks": ["innbucks", "inn bucks"],
+    "paynow": ["paynow", "pay now"],
+    "zimswitch": ["zimswitch", "zim switch", "bank card", "swipe", "bank transfer", "bank"]
+  },
+  "category_lexicon": {
+    "school_fees": {
+      "en": ["school fees", "tuition", "levy", "levies", "college fees", "child's fees", "fees for"],
+      "sn": ["mari yechikoro", "chikoro", "fizi", "mari yevana", "mwana wangu", "vana vangu"],
+      "nd": ["imbadalo yesikolo", "imali yesikolo", "isikolo", "amafizi esikolo", "umntwana", "abantwana"]
+    },
+    "council_rates": {
+      "en": ["council rates", "city council", "municipality", "property rates", "rates", "stand"],
+      "sn": ["kanzuru", "mutero wekanzuru", "mutero wemba", "rates dzekanzuru", "marates"],
+      "nd": ["ikhansili", "imithelo yekhansili", "amafizi ekhansili", "irayithi", "indlu"]
+    },
+    "electricity": {
+      "en": ["electricity", "zesa", "zetdc", "power", "prepaid token", "units", "meter"],
+      "sn": ["magetsi", "zesa", "zetdc", "token yemagetsi", "mita yemagetsi"],
+      "nd": ["ugesi", "izesa", "zetdc", "itokheni kagesi", "imitha kagesi"]
+    },
+    "water": {
+      "en": ["water bill", "water", "water account", "harare water", "bulawayo water"],
+      "sn": ["mvura", "bhiri remvura", "mari yemvura"],
+      "nd": ["amanzi", "ibhili lamanzi", "imali yamanzi"]
+    },
+    "business_invoice": {
+      "en": ["invoice", "business invoice", "supplier", "merchant", "service provider", "vendor"],
+      "sn": ["inivoisi", "bhiri rebhizimisi", "mutengesi"],
+      "nd": ["i-invoyisi", "ibhili lebhizinisi", "umthengisi"]
+    }
+  }
+}

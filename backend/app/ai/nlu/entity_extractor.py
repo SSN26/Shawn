@@ -1,0 +1,199 @@
+"""Multilingual (English, Shona, Ndebele) entity extraction and language identification."""
+
+from __future__ import annotations
+
+import re
+from decimal import Decimal, InvalidOperation
+from typing import Any
+
+
+SHONA_MARKERS = {
+    "mari", "yechikoro", "mwana", "vana", "kanzuru", "mutero", "magetsi", "mvura",
+    "bhadhara", "ndibhadharirewo", "ndinoda", "ndiratizve", "ndiratizde", "ndiratidze",
+    "tarisa", "risiti", "yeuchidzo", "ndiyeuchidze", "mwedzi", "chikwereti", "madhora",
+    "mabhiri", "bhiri", "kanzura", "chidimbu", "izvozvi", "yese", "zvose", "ndipe",
+}
+
+NDEBELE_MARKERS = {
+    "imali", "imbadalo", "yesikolo", "umntwana", "abantwana", "ikhansili", "imithelo",
+    "ugesi", "amanzi", "bhadala", "ngifuna", "ngikhombise", "hlola", "irisithi",
+    "ngikhumbuze", "isikhumbuzo", "nyanga", "izikwelede", "amadola", "amabhili",
+    "khansela", "ingxenye", "khathesi", "konke", "ngiphe", "amafizi", "ngikweleda",
+}
+
+MUNICIPALITIES = [
+    "Harare",
+    "Bulawayo",
+    "Mutare",
+    "Gweru",
+    "Chitungwiza",
+    "Kwekwe",
+    "Masvingo",
+    "Victoria Falls",
+]
+
+KNOWN_INSTITUTIONS = [
+    ("St. George's College", "school_fees", ["st. george", "st george", "st georges"]),
+    ("Arundel School", "school_fees", ["arundel"]),
+    ("Prince Edward School", "school_fees", ["prince edward"]),
+    ("Harare City Council", "council_rates", ["harare city council", "harare council", "kanzuru yeharare"]),
+    ("Bulawayo City Council", "council_rates", ["bulawayo city council", "bulawayo council"]),
+    ("ZETDC (ZESA)", "electricity", ["zesa", "zetdc", "izesa", "magetsi", "ugesi"]),
+    ("Harare Water", "water", ["harare water"]),
+    ("TechServe Solutions", "business_invoice", ["techserve", "tech serve"]),
+    ("ZimNet Fiber", "business_invoice", ["zimnet", "zim net"]),
+]
+
+PAYMENT_METHOD_MAP = {
+    "ecocash": ["ecocash", "eco cash"],
+    "onemoney": ["onemoney", "one money"],
+    "innbucks": ["innbucks", "inn bucks"],
+    "paynow": ["paynow", "pay now"],
+    "zimswitch": ["zimswitch", "zim switch", "bank transfer", "bank", "card", "swipe"],
+}
+
+
+def detect_language(text: str, default: str = "en") -> str:
+    """Identify English ('en'), Shona ('sn'), or Ndebele ('nd') from token cues."""
+    tokens = set(re.findall(r"[a-zA-Z']+", text.lower()))
+    sn_hits = len(tokens & SHONA_MARKERS)
+    nd_hits = len(tokens & NDEBELE_MARKERS)
+    if sn_hits > nd_hits and sn_hits >= 1:
+        return "sn"
+    if nd_hits > sn_hits and nd_hits >= 1:
+        return "nd"
+    return default
+
+
+def extract_entities(
+    text: str,
+    *,
+    known_students: list[str] | None = None,
+    known_institutions: list[str] | None = None,
+) -> dict[str, Any]:
+    """Extract structured payment entities without assuming missing values."""
+    entities: dict[str, Any] = {}
+    lowered = text.lower()
+
+    # 1. Currency detection
+    if re.search(r"\b(?:zig|zwg|zimbabwe\s+gold|bond)\b", lowered):
+        entities["currency"] = "ZiG"
+    elif re.search(r"\b(?:zar|rand|rands|marandi)\b", lowered):
+        entities["currency"] = "ZAR"
+    elif "$" in text or re.search(r"\b(?:usd|us\$|dollar|dollars|madhora|amadola)\b", lowered):
+        entities["currency"] = "USD"
+
+    # 2. Monetary amount extraction (strictly converted to normalized Decimal string)
+    amount_patterns = [
+        r"\$\s*(\d+(?:[.,]\d{1,2})?)",
+        r"(\d+(?:[.,]\d{1,2})?)\s*(?:usd|zig|zwg|zar|dollars?|madhora|amadola(?:\s+angu)?|rands?)\b",
+        r"(?:pay|worth|of|towards|bhadhara|bhadala|madhora|amadola\s+angu|tenga|thenga)\s+\$?(\d+(?:[.,]\d{1,2})?)\b",
+    ]
+    for pattern in amount_patterns:
+        m = re.search(pattern, lowered)
+        if m:
+            raw_num = m.group(1).replace(",", "")
+            try:
+                dec = Decimal(raw_num)
+                if dec > 0:
+                    entities["amount"] = str(dec.quantize(Decimal("0.01")))
+                    break
+            except InvalidOperation:
+                pass
+
+    # 3. Transaction / Receipt / Invoice references
+    tx_ref = re.search(r"\b(SHN-\d{8}-[A-Z0-9]+|SHN-[A-Z0-9]+)\b", text, re.IGNORECASE)
+    if tx_ref:
+        entities["transaction_reference"] = tx_ref.group(1).upper()
+    rcp_ref = re.search(r"\b(RCP-[A-Z0-9-]+)\b", text, re.IGNORECASE)
+    if rcp_ref:
+        entities["receipt_number"] = rcp_ref.group(1).upper()
+    inv_ref = re.search(r"\b(INV-[A-Z0-9-]+)\b", text, re.IGNORECASE)
+    if inv_ref:
+        entities["invoice_number"] = inv_ref.group(1).upper()
+
+    # 4. Student number & property account & meter number
+    stu_num = re.search(r"\b((?:STU|SG|AR|PE)-[A-Z0-9-]+)\b", text, re.IGNORECASE)
+    if stu_num:
+        entities["student_number"] = stu_num.group(1).upper()
+
+    prop_acct = re.search(r"\b((?:HCC|BCC|MCC|PROP)-[A-Z0-9-]+)\b", text, re.IGNORECASE)
+    if prop_acct:
+        entities["property_account_number"] = prop_acct.group(1).upper()
+    else:
+        stand_m = re.search(r"\bstand\s+(?:number\s+)?(\d{3,8})\b", lowered)
+        if stand_m:
+            entities["property_account_number"] = f"STAND-{stand_m.group(1)}"
+
+    meter_m = re.search(r"\b((?:MTR|WTR)-[A-Z0-9-]+|\d{11})\b", text, re.IGNORECASE)
+    if meter_m:
+        entities["meter_number"] = meter_m.group(1).upper()
+
+    # 5. Municipality detection
+    for city in MUNICIPALITIES:
+        if city.lower() in lowered:
+            entities["municipality"] = city
+            break
+
+    # 6. Institution name & category inference
+    for inst_name, category, aliases in KNOWN_INSTITUTIONS:
+        if any(alias in lowered for alias in aliases):
+            entities["institution_name"] = inst_name
+            entities.setdefault("payment_category", category)
+            break
+
+    if "institution_name" not in entities and known_institutions:
+        for inst in known_institutions:
+            if inst.lower() in lowered:
+                entities["institution_name"] = inst
+                break
+
+    # 7. Payment category explicit lexical clues
+    if "payment_category" not in entities:
+        if any(k in lowered for k in ["school", "tuition", "levy", "yechikoro", "chikoro", "yesikolo", "isikolo", "fizi", "amafizi"]):
+            entities["payment_category"] = "school_fees"
+        elif any(k in lowered for k in ["rate", "council", "municipality", "kanzuru", "mutero", "ikhansili", "imithelo", "irayithi"]):
+            entities["payment_category"] = "council_rates"
+        elif any(k in lowered for k in ["electric", "zesa", "zetdc", "power", "magetsi", "ugesi", "token"]):
+            entities["payment_category"] = "electricity"
+        elif any(k in lowered for k in ["water", "mvura", "amanzi"]):
+            entities["payment_category"] = "water"
+        elif any(k in lowered for k in ["invoice", "supplier", "merchant", "vendor", "business", "inivoisi", "invoyisi"]):
+            entities["payment_category"] = "business_invoice"
+
+    # 8. Student name matching (from user's linked students first, then contextual phrase)
+    if known_students:
+        for student in known_students:
+            first = student.split()[0].lower()
+            if student.lower() in lowered or (len(first) >= 3 and re.search(rf"\b{re.escape(first)}\b", lowered)):
+                entities["student_name"] = student
+                break
+    if "student_name" not in entities:
+        stu_name_m = re.search(
+            r"(?:for\s+student|for\s+my\s+child|for|ya|ka)\s+([A-Z][a-z]{2,}(?:\s+[A-Z][a-z]{2,})?)",
+            text,
+        )
+        if stu_name_m:
+            candidate = stu_name_m.group(1)
+            if candidate not in {"City", "Council", "Harare", "Bulawayo", "EcoCash", "Paynow", "ZESA", "USD", "ZiG"}:
+                entities["student_name"] = candidate
+
+    # 9. Payment date / schedule phrase
+    date_m = re.search(
+        r"\b(\d{4}-\d{2}-\d{2}|next\s+month|next\s+week|tomorrow|today|mwedzi\s+unouya|svondo\s+rinouya|ngenyanga\s+ezayo|ngeviki\s+elizayo|(?:january|february|march|april|may|june|july|august|september|october|november|december)\s+\d{1,2})\b",
+        lowered,
+    )
+    if date_m:
+        entities["payment_date"] = date_m.group(1)
+
+    # 10. Payment method
+    for method, aliases in PAYMENT_METHOD_MAP.items():
+        if any(a in lowered for a in aliases):
+            entities["payment_method"] = method
+            break
+
+    # 11. Multi-child / batch flag
+    if any(k in lowered for k in ["two children", "all children", "both children", "vana vaviri", "abantwana ababili", "all my outstanding", "mabhiri angu ose", "wonke amabhili"]):
+        entities["batch_scope"] = "multiple"
+
+    return entities

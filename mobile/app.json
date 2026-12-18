@@ -1,0 +1,22 @@
+{
+  "expo": {
+    "name": "$hawn",
+    "slug": "shawn-ai-payments",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "shawn",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#061311",
+    "ios": {
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSMicrophoneUsageDescription": "$hawn uses your microphone to understand voice payment commands in English, ChiShona, and isiNdebele.",
+        "NSFaceIDUsageDescription": "$hawn uses Face ID alongside your Payment PIN to protect your account."
+      }
+    },
+    "android": {
+      "permissions": ["RECORD_AUDIO", "USE_BIOMETRIC", "USE_FINGERPRINT"]
+    },
+    "plugins": ["expo-router", "expo-secure-store"]
+  }
+}

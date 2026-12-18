@@ -1,0 +1,56 @@
+name: Shawn CI/CD Pipeline
+
+on:
+  push:
+    branches: [main]
+    paths: ["Shawn/**"]
+  pull_request:
+    branches: [main]
+    paths: ["Shawn/**"]
+
+jobs:
+  backend-and-ml:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Shawn
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install backend dependencies
+        run: pip install -r backend/requirements.txt
+      - name: Train and evaluate proprietary NLU model
+        run: |
+          PYTHONPATH=. python ml/pipelines/train_intent_model.py
+          PYTHONPATH=. python ml/pipelines/evaluate.py
+      - name: Run automated backend, AI, voice, payment & portal tests
+        run: PYTHONPATH=backend:. pytest backend/tests -v
+
+  web-build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Shawn/web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm install
+      - run: npm run typecheck
+      - run: npm run build
+
+  mobile-test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Shawn/mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm install
+      - run: npm run test

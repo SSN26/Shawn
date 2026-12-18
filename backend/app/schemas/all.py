@@ -1,0 +1,178 @@
+"""Typed API schemas with Decimal monetary validation (no floats)."""
+
+from __future__ import annotations
+
+from datetime import datetime
+from decimal import Decimal
+from typing import Any
+
+from pydantic import BaseModel, Field, field_validator
+
+
+class RegisterRequest(BaseModel):
+    email: str
+    phone_number: str
+    password: str = Field(min_length=8)
+    first_name: str = Field(min_length=1, max_length=100)
+    last_name: str = Field(min_length=1, max_length=100)
+    pin: str = Field(min_length=4, max_length=6)
+    preferred_language: str = Field(default="en", pattern="^(en|sn|nd)$")
+    consent_ai_training: bool = False
+
+    @field_validator("pin")
+    @classmethod
+    def validate_pin_digits(cls, v: str) -> str:
+        if not v.isdigit():
+            raise ValueError("PIN must contain only digits.")
+        return v
+
+
+class LoginRequest(BaseModel):
+    email: str
+    password: str
+    device_fingerprint: str | None = None
+    device_name: str | None = None
+    platform: str = "web"
+
+
+class TokenResponse(BaseModel):
+    access_token: str
+    refresh_token: str
+    token_type: str = "bearer"
+    user: dict[str, Any]
+
+
+class RefreshRequest(BaseModel):
+    refresh_token: str
+
+
+class SetPinRequest(BaseModel):
+    current_password: str
+    new_pin: str = Field(min_length=4, max_length=6)
+
+    @field_validator("new_pin")
+    @classmethod
+    def validate_pin_digits(cls, v: str) -> str:
+        if not v.isdigit():
+            raise ValueError("PIN must contain only digits.")
+        return v
+
+
+class MFAVerifyRequest(BaseModel):
+    code: str = Field(min_length=6, max_length=6)
+
+
+class ConsentUpdateRequest(BaseModel):
+    consent_ai_training: bool
+    consent_marketing: bool | None = None
+    preferred_language: str | None = None
+
+
+class PaymentInitiateRequest(BaseModel):
+    institution_id: str
+    biller_id: str
+    category: str
+    account_reference: str
+    amount: Decimal = Field(gt=Decimal("0"))
+    currency: str = "USD"
+    idempotency_key: str = Field(min_length=6, max_length=128)
+    provider_code: str = "paynow_sandbox"
+    outstanding_bill_id: str | None = None
+
+
+class PaymentAuthorizeRequest(BaseModel):
+    pin: str = Field(min_length=4, max_length=6)
+    confirmed: bool = True
+    mfa_code: str | None = None
+    device_id: str | None = None
+    simulate_outcome: str | None = None  # Sandbox testing only
+
+
+class AIChatRequest(BaseModel):
+    message: str = Field(min_length=1, max_length=2000)
+    conversation_id: str | None = None
+    channel: str = "web"
+    language: str | None = None
+
+
+class ReminderCreateRequest(BaseModel):
+    title: str
+    category: str
+    expected_amount: Decimal | None = None
+    currency: str = "USD"
+    remind_at: datetime
+    recurrence_rule: str = "once"
+
+
+class StudentCreateRequest(BaseModel):
+    student_number: str
+    first_name: str
+    last_name: str
+    grade_or_form: str
+    fee_balance: Decimal = Field(ge=Decimal("0"))
+    currency: str = "USD"
+    guardian_email: str | None = None
+
+
+class SchoolInvoiceCreateRequest(BaseModel):
+    student_number: str
+    description: str
+    amount: Decimal = Field(gt=Decimal("0"))
+    currency: str = "USD"
+    due_date: datetime
+
+
+class PropertyCreateRequest(BaseModel):
+    account_number: str
+    stand_number: str
+    address: str
+    property_category: str = "residential"
+    rates_balance: Decimal = Field(ge=Decimal("0"))
+    water_balance: Decimal = Field(ge=Decimal("0"))
+    currency: str = "USD"
+    owner_email: str | None = None
+
+
+class BusinessInvoiceCreateRequest(BaseModel):
+    invoice_number: str
+    account_reference: str
+    description: str
+    amount: Decimal = Field(gt=Decimal("0"))
+    currency: str = "USD"
+    due_date: datetime
+    payer_email: str | None = None
+
+
+class InstitutionOnboardingRequest(BaseModel):
+    code: str
+    name: str
+    institution_type: str = Field(pattern="^(school|municipality|utility|business)$")
+    contact_email: str
+    contact_phone: str
+    city: str = "Harare"
+    registration_number: str | None = None
+
+
+class MakerCheckerCreateRequest(BaseModel):
+    action_type: str
+    resource_type: str
+    resource_id: str
+    payload: dict[str, Any] = Field(default_factory=dict)
+
+
+class MakerCheckerDecisionRequest(BaseModel):
+    approve: bool
+    notes: str = ""
+
+
+class FeeRuleUpdateRequest(BaseModel):
+    institution_type: str
+    currency: str = "USD"
+    percentage_rate: Decimal = Field(ge=Decimal("0"))
+    flat_fee: Decimal = Field(ge=Decimal("0"))
+    min_fee: Decimal = Field(ge=Decimal("0"))
+    max_fee: Decimal = Field(ge=Decimal("0"))
+
+
+class RefundRequestBody(BaseModel):
+    reason: str = Field(min_length=5, max_length=255)

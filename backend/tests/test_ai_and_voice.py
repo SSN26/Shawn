@@ -1,0 +1,145 @@
+"""Tests for Shawn proprietary NLU (EN/SN/ND), Voice DSP/STT/TTS, WebSocket, and WhatsApp."""
+
+from __future__ import annotations
+
+import base64
+from pathlib import Path
+
+import numpy as np
+
+from app.ai.nlu.engine import nlu_engine
+from app.voice.audio_dsp import analyze_vad, detect_barge_in, encode_pcm16_to_wav, suppress_background_noise
+from app.voice.pipeline import VOICE_BIOMETRICS_SUFFICIENT_FOR_PAYMENT, voice_pipeline
+from ml.datasets.consented_capture import anonymize_utterance, capture_consented_example
+from tests.conftest import SHAWN_ROOT, auth_headers
+
+
+def test_zero_openai_dependency_in_shawn_codebase():
+    forbidden = ("import openai", "from openai", "langchain_openai", "api.openai.com")
+    for folder in ("backend/app", "ml"):
+        for py_file in (SHAWN_ROOT / folder).rglob("*.py"):
+            content = py_file.read_text(encoding="utf-8", errors="ignore").lower()
+            for needle in forbidden:
+                assert needle not in content, f"Forbidden OpenAI reference '{needle}' in {py_file}"
+
+
+def test_multilingual_nlu_and_entities():
+    en = nlu_engine.understand("Purchase electricity worth $20 for meter 14253647586")
+    assert en.intent == "PAY_ELECTRICITY"
+    assert en.entities["amount"] == "20.00"
+    assert en.entities["currency"] == "USD"
+    assert en.entities["meter_number"] == "14253647586"
+
+    sn = nlu_engine.understand("Bhadhara mari yechikoro yemwana wangu neEcoCash")
+    assert sn.language == "sn"
+    assert sn.intent == "PAY_SCHOOL_FEES"
+    assert sn.entities.get("payment_method") == "ecocash"
+
+    nd = nlu_engine.understand("Ngikhombise zonke izikwelede zami ezingabhadalwanga")
+    assert nd.language == "nd"
+    assert nd.intent == "VIEW_OUTSTANDING_BILLS"
+
+
+def test_consented_anonymization_and_opt_out(tmp_path: Path):
+    out_file = tmp_path / "consented.jsonl"
+    denied = capture_consented_example(
+        utterance="Pay $20 for +263771234567 meter 14253647586",
+        predicted_intent="PAY_ELECTRICITY",
+        corrected_intent=None,
+        language="en",
+        confidence=0.9,
+        user_consented=False,
+        output_file=out_file,
+    )
+    assert denied is None
+    assert not out_file.exists()
+
+    redacted = anonymize_utterance("Pay $20 for +263771234567 meter 14253647586 STU-2026-001 test@example.com")
+    assert "+263771234567" not in redacted
+    assert "14253647586" not in redacted
+    assert "STU-2026-001" not in redacted
+    assert "test@example.com" not in redacted
+
+
+def test_voice_dsp_vad_noise_suppression_and_tts():
+    assert VOICE_BIOMETRICS_SUFFICIENT_FOR_PAYMENT is False
+    sr = 16000
+    t = np.linspace(0, 0.5, int(sr * 0.5), endpoint=False)
+    speech_sim = (6000 * np.sin(2 * np.pi * 240 * t) + 150 * np.random.default_rng(42).normal(size=len(t))).astype(np.int16)
+    cleaned = suppress_background_noise(speech_sim, sr)
+    vad = analyze_vad(cleaned, sr)
+    assert vad.is_speech is True
+    assert detect_barge_in(cleaned, sr) is True
+
+    wav_bytes = encode_pcm16_to_wav(speech_sim, sr)
+    stt = voice_pipeline.transcribe_audio(wav_bytes, language="en", hint_transcript="Check my council rates")
+    assert stt.noise_suppressed is True
+    assert stt.speech_confidence > 0.5
+
+    tts, b64 = voice_pipeline.build_tts_payload("Your council balance is 125 USD.", language="en")
+    raw_wav = base64.b64decode(b64)
+    assert raw_wav[:4] == b"RIFF"
+    assert tts.duration_ms > 0
+
+
+def test_multiturn_context_and_voice_endpoint(client):
+    headers = auth_headers(client, "tendai.moyo@shawn.local", "ShawnCitizen2026!")
+
+    # Step 1: Voice query "Check my council rates"
+    sr = 16000
+    t = np.linspace(0, 0.4, int(sr * 0.4), endpoint=False)
+    pcm = (5000 * np.sin(2 * np.pi * 220 * t)).astype(np.int16)
+    wav_bytes = encode_pcm16_to_wav(pcm, sr)
+
+    r1 = client.post(
+        "/api/v1/voice/interact",
+        headers=headers,
+        files={"audio": ("cmd.wav", wav_bytes, "audio/wav")},
+        data={"language": "en", "transcript_hint": "Check my council rates"},
+    )
+    assert r1.status_code == 200, r1.text
+    d1 = r1.json()
+    assert d1["voice_biometrics_sufficient_for_payment"] is False
+    assert d1["workflow_state"] == "BILL_RETRIEVED"
+    assert "125.00" in d1["reply"]
+    conv_id = d1["conversation_id"]
+
+    # Step 2: Follow-up in context "Pay 50 dollars" -> prepares AWAITING_AUTHORIZATION without executing!
+    r2 = client.post(
+        "/api/v1/ai/chat",
+        headers=headers,
+        json={"message": "Pay 50 dollars", "conversation_id": conv_id},
+    )
+    assert r2.status_code == 200, r2.text
+    d2 = r2.json()
+    assert d2["workflow_state"] == "AWAITING_AUTHORIZATION"
+    assert d2["pending_authorization"]["amount"] == "50.00"
+    assert d2["pending_authorization"]["requires_pin"] is True
+
+    # Step 3: Cancel via natural language
+    r3 = client.post(
+        "/api/v1/ai/chat",
+        headers=headers,
+        json={"message": "Cancel that payment request", "conversation_id": conv_id},
+    )
+    assert r3.status_code == 200
+    assert r3.json()["workflow_state"] == "CANCELLED"
+
+    # Step 4: WebSocket real-time assistant check
+    token = headers["Authorization"].split(" ")[1]
+    with client.websocket_connect(f"/ws/voice?token={token}") as ws:
+        ready = ws.receive_json()
+        assert ready["type"] == "ready"
+        assert ready["voice_biometrics_sufficient_for_payment"] is False
+        ws.send_json({"text": "Show me all my outstanding bills", "language": "en"})
+        resp = ws.receive_json()
+        assert resp["type"] == "assistant_response"
+        assert resp["intent"] == "VIEW_OUTSTANDING_BILLS"
+
+    # Step 5: WhatsApp webhook check
+    wa = client.post(
+        "/api/v1/channels/whatsapp/webhook",
+        json={"from": "+263771234567", "text": "Remind me to pay my rates next month"},
+    )
+    assert wa.status_code == 200
+    assert wa.json()["intent"] == "SCHEDULE_REMINDER"

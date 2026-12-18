@@ -1,0 +1,24 @@
+# Python & Virtual Environments
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.db
+*.sqlite3
+
+# Node / Next.js / Expo
+node_modules/
+.next/
+out/
+dist/
+.expo/
+*.tsbuildinfo
+
+# Environment secrets
+.env
+.env.local
+.env.production
+.env.uat
+
+# Consented real-world capture logs
+ml/datasets/consented/*.jsonl

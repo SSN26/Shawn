@@ -1,0 +1,122 @@
+{
+  "model_name": "shawn_multilingual_intent_ensemble",
+  "version_tag": "shawn-nlu-v1.0.0",
+  "dataset_version": "v1.0.0-synthetic",
+  "dataset_source_type": "synthetic",
+  "evaluation_split": "held_out_25_percent_stratified",
+  "train_samples": 233,
+  "test_samples": 78,
+  "total_samples": 311,
+  "accuracy": 0.7308,
+  "macro_f1": 0.7225,
+  "low_confidence_rate": 0.8462,
+  "per_language_accuracy": {
+    "en": 0.7714,
+    "nd": 0.7727,
+    "sn": 0.619
+  },
+  "confidence_threshold": 0.62,
+  "classification_report": {
+    "CANCEL_PAYMENT_REQUEST": {
+      "precision": 1.0,
+      "recall": 0.8,
+      "f1-score": 0.8888888888888888,
+      "support": 5.0
+    },
+    "CHECK_BALANCE": {
+      "precision": 1.0,
+      "recall": 0.7142857142857143,
+      "f1-score": 0.8333333333333334,
+      "support": 7.0
+    },
+    "CHECK_PAYMENT_STATUS": {
+      "precision": 0.6,
+      "recall": 0.6,
+      "f1-score": 0.6,
+      "support": 5.0
+    },
+    "GET_RECEIPT": {
+      "precision": 1.0,
+      "recall": 0.6,
+      "f1-score": 0.75,
+      "support": 5.0
+    },
+    "PAY_BUSINESS_INVOICE": {
+      "precision": 0.625,
+      "recall": 1.0,
+      "f1-score": 0.7692307692307693,
+      "support": 5.0
+    },
+    "PAY_COUNCIL_RATES": {
+      "precision": 0.5,
+      "recall": 0.5714285714285714,
+      "f1-score": 0.5333333333333333,
+      "support": 7.0
+    },
+    "PAY_ELECTRICITY": {
+      "precision": 0.75,
+      "recall": 1.0,
+      "f1-score": 0.8571428571428571,
+      "support": 6.0
+    },
+    "PAY_FULL_AMOUNT": {
+      "precision": 0.5,
+      "recall": 0.4,
+      "f1-score": 0.4444444444444444,
+      "support": 5.0
+    },
+    "PAY_PARTIAL_AMOUNT": {
+      "precision": 0.5,
+      "recall": 0.4,
+      "f1-score": 0.4444444444444444,
+      "support": 5.0
+    },
+    "PAY_SCHOOL_FEES": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 7.0
+    },
+    "PAY_WATER": {
+      "precision": 0.6666666666666666,
+      "recall": 0.6666666666666666,
+      "f1-score": 0.6666666666666666,
+      "support": 6.0
+    },
+    "SCHEDULE_REMINDER": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 5.0
+    },
+    "VIEW_OUTSTANDING_BILLS": {
+      "precision": 0.6,
+      "recall": 0.6,
+      "f1-score": 0.6,
+      "support": 5.0
+    },
+    "VIEW_TRANSACTIONS": {
+      "precision": 0.6666666666666666,
+      "recall": 0.8,
+      "f1-score": 0.7272727272727273,
+      "support": 5.0
+    },
+    "accuracy": 0.7307692307692307,
+    "macro avg": {
+      "precision": 0.7434523809523809,
+      "recall": 0.725170068027211,
+      "f1-score": 0.7224826760541047,
+      "support": 78.0
+    },
+    "weighted avg": {
+      "precision": 0.749465811965812,
+      "recall": 0.7307692307692307,
+      "f1-score": 0.7286016689862844,
+      "support": 78.0
+    }
+  },
+  "license": "BSD-3-Clause (scikit-learn) / Proprietary Shawn Weights",
+  "commercial_use_verified": true,
+  "production_accuracy_claim": "Evaluated on synthetic benchmark only; real-world accuracy requires consented pilot validation.",
+  "artifact_path": "C:\\Users\\nmoyo\\.gemini\\antigravity-ide\\scratch\\schoolenrol-saas\\Shawn\\ml\\models\\registry\\shawn-nlu-v1.0.0\\intent_ensemble.joblib"
+}
