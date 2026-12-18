@@ -149,13 +149,44 @@ class ShawnNLUEngine:
             if "payment_category" not in entities and ctx["active_bill"].get("category"):
                 entities["payment_category"] = ctx["active_bill"]["category"]
 
-        # Guard against initiating a payment when user clearly asked a balance inquiry without a pay/buy verb
+        # Guard against initiating a payment when user clearly asked a balance/list inquiry without a pay/buy verb
         low_text = cleaned.lower()
-        has_inquiry_cue = any(k in low_text for k in ("check ", "how much", "what is my", "what do i owe", "tarisa ", "hlola ", "malini", "marii"))
-        has_pay_verb = any(k in low_text for k in ("pay ", "buy ", "purchase", "settle", "clear ", "bhadhara", "bhadala", "tenga ", "thenga "))
+        has_inquiry_cue = any(
+            k in low_text
+            for k in (
+                "check ", "how much", "what is my", "what do i owe", "show ", "list ",
+                "tarisa", "checka", "ndiratidze", "ratidza", "ndiudze", "ndinokwereta", "yakawanda sei", "marii",
+                "hlola", "ngikhombise", "ngibonise", "bonisa", "ngitshela", "ngikweleda", "malini", "yimalini",
+            )
+        )
+        has_pay_verb = any(
+            k in low_text
+            for k in (
+                "pay ", "buy ", "purchase", "settle", "clear ",
+                "bhadhara", "ndibhadharire", "tenga", "nditengere", "isa ",
+                "bhadala", "ngibhadalele", "thenga", "ngithengele", "faka ",
+            )
+        )
         if has_inquiry_cue and not has_pay_verb and intent.startswith("PAY_"):
-            intent = "CHECK_BALANCE"
-            confidence = max(confidence, 0.72)
+            if any(k in low_text for k in ("all ", "bills", "ose", "mabhiri", "zvikwereti", "wonke", "zonke", "amabhili", "izikwelede")):
+                intent = "VIEW_OUTSTANDING_BILLS"
+            else:
+                intent = "CHECK_BALANCE"
+            confidence = max(confidence, 0.74)
+
+        # Standalone numeric reply when following up on an active bill or awaiting amount
+        if "amount" not in entities and (ctx.get("awaiting_slot") == "amount" or ctx.get("active_bill")):
+            import re
+            from decimal import Decimal, InvalidOperation
+
+            num_only = re.fullmatch(r"\$?\s*(\d+(?:[.,]\d{1,2})?)", cleaned)
+            if num_only:
+                try:
+                    val = Decimal(num_only.group(1).replace(",", ""))
+                    if val > 0:
+                        entities["amount"] = str(val.quantize(Decimal("0.01")))
+                except InvalidOperation:
+                    pass
 
         # Deterministic slot & ambiguity checks
         threshold = float(bundle.get("confidence_threshold", self.confidence_threshold))

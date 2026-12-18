@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 
 from app.ai.intelligence.financial_insights import conversational_transaction_search
 from app.ai.nlu.engine import nlu_engine
+from app.ai.orchestrator.i18n import t_msg
 from app.core.config import SHAWN_ROOT
 from app.core.database import to_money
 from app.core.logging import AI_INTENT_COUNTER
@@ -251,7 +252,7 @@ class ShawnAgentOrchestrator:
 
         # 1. Ambiguous with no entities -> ask clarification
         if nlu.is_ambiguous and not entities and not ctx.get("active_bill"):
-            return nlu.clarification_prompt or "Could you please clarify your payment request?", "AWAITING_CLARIFICATION", None, {}
+            return nlu.clarification_prompt or t_msg(lang, "clarify_fallback"), "AWAITING_CLARIFICATION", None, {}
 
         # 2. CANCEL_PAYMENT_REQUEST
         if intent == "CANCEL_PAYMENT_REQUEST":
@@ -261,14 +262,14 @@ class ShawnAgentOrchestrator:
                     tx = cancel_payment_request(db, user=user, transaction_id=pending_tx_id)
                     ctx.pop("pending_transaction_id", None)
                     return (
-                        f"Your payment request {tx.transaction_reference} has been cancelled. No funds were debited.",
+                        t_msg(lang, "cancelled", ref=tx.transaction_reference),
                         "CANCELLED",
                         None,
                         {"transaction_reference": tx.transaction_reference, "status": tx.status},
                     )
                 except PaymentError as exc:
                     return str(exc), "IDLE", None, {}
-            return "There is no active pending payment request to cancel.", "IDLE", None, {}
+            return t_msg(lang, "no_pending_cancel"), "IDLE", None, {}
 
         # 3. VIEW_OUTSTANDING_BILLS or CHECK_BALANCE
         if intent in ("VIEW_OUTSTANDING_BILLS", "CHECK_BALANCE"):
@@ -285,7 +286,7 @@ class ShawnAgentOrchestrator:
             )
             if not bills:
                 return (
-                    "I checked your linked accounts and found no matching bills or balances. You can link a student, property, or meter in Accounts.",
+                    t_msg(lang, "no_bills"),
                     "IDLE",
                     None,
                     {"bills": []},
@@ -302,7 +303,7 @@ class ShawnAgentOrchestrator:
                 "outstanding_bill_id": bills[0].outstanding_bill_id,
             }
             lines = [f"• {b.account_label}: {b.amount_due} {b.currency}" for b in bills]
-            summary = "Here are your verified balances:\n" + "\n".join(lines) + "\nSay e.g. 'Pay 50 dollars' or 'Pay full amount' to proceed."
+            summary = f"{t_msg(lang, 'balances_header')}\n" + "\n".join(lines) + f"\n{t_msg(lang, 'balances_footer')}"
             return summary, "BILL_RETRIEVED", None, {
                 "bills": [
                     {
@@ -323,12 +324,12 @@ class ShawnAgentOrchestrator:
             limit = min(20, int(count_m.group(1))) if count_m else 5
             txs = conversational_transaction_search(db, user_id=user.id, query=raw_text, limit=limit)
             if not txs:
-                return "You have no transactions recorded yet.", "IDLE", None, {"transactions": []}
+                return t_msg(lang, "no_transactions"), "IDLE", None, {"transactions": []}
             lines = [
                 f"• {t.transaction_reference}: {to_money(t.amount)} {t.currency} ({t.category}) — {t.status}"
                 for t in txs[:limit]
             ]
-            return "Your recent transactions:\n" + "\n".join(lines), "IDLE", None, {
+            return f"{t_msg(lang, 'transactions_header')}\n" + "\n".join(lines), "IDLE", None, {
                 "transactions": [
                     {
                         "transaction_reference": t.transaction_reference,
@@ -351,9 +352,17 @@ class ShawnAgentOrchestrator:
                 stmt = stmt.order_by(PaymentTransaction.created_at.desc())
             tx = db.execute(stmt).scalars().first()
             if not tx:
-                return "I could not find a matching transaction reference on your account.", "IDLE", None, {}
+                return t_msg(lang, "tx_not_found"), "IDLE", None, {}
             return (
-                f"Transaction {tx.transaction_reference} for {to_money(tx.amount)} {tx.currency} ({tx.account_reference}) is currently {tx.status}.",
+                t_msg(
+                    lang,
+                    "tx_status",
+                    ref=tx.transaction_reference,
+                    amt=to_money(tx.amount),
+                    ccy=tx.currency,
+                    acct=tx.account_reference,
+                    status=tx.status,
+                ),
                 "IDLE",
                 None,
                 {"transaction_reference": tx.transaction_reference, "status": tx.status},
@@ -369,10 +378,10 @@ class ShawnAgentOrchestrator:
                 stmt = stmt.order_by(Receipt.created_at.desc())
             rcp = db.execute(stmt).scalars().first()
             if not rcp:
-                return "No payment receipt found yet.", "IDLE", None, {}
-            msg = f"Receipt {rcp.receipt_number} for {to_money(rcp.amount)} {rcp.currency} is ready."
+                return t_msg(lang, "no_receipt"), "IDLE", None, {}
+            msg = t_msg(lang, "receipt_ready", rcp=rcp.receipt_number, amt=to_money(rcp.amount), ccy=rcp.currency)
             if rcp.utility_token:
-                msg += f" Electricity token: {rcp.utility_token}."
+                msg += t_msg(lang, "receipt_token", token=rcp.utility_token)
             return msg, "IDLE", None, {
                 "receipt_number": rcp.receipt_number,
                 "amount": str(to_money(rcp.amount)),
@@ -386,7 +395,7 @@ class ShawnAgentOrchestrator:
                 ctx["awaiting_slot"] = nlu.missing_slots[0]
                 ctx["pending_intent"] = intent
                 ctx["pending_entities"] = entities
-                return nlu.clarification_prompt or "When and for which bill should I remind you?", "COLLECTING_SLOTS", None, {}
+                return nlu.clarification_prompt or t_msg(lang, "reminder_ask"), "COLLECTING_SLOTS", None, {}
 
             category = entities.get("payment_category", "council_rates")
             remind_at = _parse_reminder_date(entities.get("payment_date"))
@@ -398,14 +407,13 @@ class ShawnAgentOrchestrator:
                 expected_amount=expected_amt,
                 currency=entities.get("currency", "USD"),
                 remind_at=remind_at,
-                recurrence_rule="monthly" if "month" in (entities.get("payment_date") or "") else "once",
+                recurrence_rule="monthly" if any(k in (entities.get("payment_date") or "") for k in ("month", "mwedzi", "nyanga")) else "once",
                 auto_pay_authorized=False,
             )
             db.add(rem)
             db.flush()
             return (
-                f"Reminder scheduled for {remind_at.strftime('%Y-%m-%d')} ({category.replace('_', ' ')}). "
-                "No automatic debit will occur without your explicit authorization; you can cancel anytime.",
+                t_msg(lang, "reminder_scheduled", date=remind_at.strftime("%Y-%m-%d"), category=category.replace("_", " ")),
                 "IDLE",
                 None,
                 {"reminder_id": rem.id, "remind_at": remind_at.isoformat(), "category": category},
@@ -436,12 +444,13 @@ class ShawnAgentOrchestrator:
         if not category and ctx.get("active_bill"):
             category = ctx["active_bill"]["category"]
 
+        lang = nlu.language
         # Multi-bill "pay all outstanding bills" or "pay fees for two children"
         if entities.get("batch_scope") == "multiple" and intent in ("PAY_FULL_AMOUNT", "PAY_SCHOOL_FEES"):
             bills = lookup_verified_bills(db, user_id=user.id, category=category)
             unpaid = [b for b in bills if b.amount_due > Decimal("0.00")]
             if not unpaid:
-                return "You currently have no unpaid balances for that selection.", "IDLE", None, {"bills": []}
+                return t_msg(lang, "batch_none"), "IDLE", None, {"bills": []}
             # Prepare first bill & list all targets cleanly for explicit step-by-step PIN authorization
             first = unpaid[0]
             tx = initiate_payment(
@@ -460,8 +469,8 @@ class ShawnAgentOrchestrator:
             )
             ctx["pending_transaction_id"] = tx.id
             summary = (
-                f"Found {len(unpaid)} unpaid accounts. Preparing payment 1 of {len(unpaid)}:\n"
-                + _format_payment_summary_text(tx, first.institution_name, nlu.language)
+                f"{t_msg(lang, 'batch_preparing', count=len(unpaid))}\n"
+                + _format_payment_summary_text(tx, first.institution_name, lang)
             )
             return summary, "AWAITING_AUTHORIZATION", self._build_auth_payload(tx, first.institution_name), {
                 "batch_count": len(unpaid)
@@ -477,7 +486,7 @@ class ShawnAgentOrchestrator:
                 ctx["awaiting_slot"] = nlu.missing_slots[0]
                 ctx["pending_intent"] = intent
                 ctx["pending_entities"] = entities
-                return nlu.clarification_prompt or "Please provide your meter number and amount.", "COLLECTING_SLOTS", None, {}
+                return nlu.clarification_prompt or t_msg(lang, "elec_ask"), "COLLECTING_SLOTS", None, {}
 
         # Lookup target verified bill
         acct_ref = (
@@ -507,7 +516,7 @@ class ShawnAgentOrchestrator:
                 ctx["pending_intent"] = intent
                 ctx["pending_entities"] = entities
                 return (
-                    f"I found multiple matching accounts. Please specify which one (or share the account number):\n{options}",
+                    f"{t_msg(lang, 'multi_account')}\n{options}",
                     "AWAITING_CLARIFICATION",
                     None,
                     {"options": [b.account_reference for b in bills]},
@@ -520,7 +529,7 @@ class ShawnAgentOrchestrator:
             ctx["pending_intent"] = intent
             ctx["pending_entities"] = entities
             return (
-                "I could not find a linked account for that request. Please provide the student number, property account, or meter number.",
+                t_msg(lang, "account_not_found"),
                 "COLLECTING_SLOTS",
                 None,
                 {},
@@ -547,7 +556,7 @@ class ShawnAgentOrchestrator:
             ctx["pending_intent"] = intent
             ctx["pending_entities"] = entities
             return (
-                f"Account {target_bill.account_label} has balance {target_bill.amount_due} {target_bill.currency}. How much would you like to pay?",
+                t_msg(lang, "ask_amount", label=target_bill.account_label, due=target_bill.amount_due, ccy=target_bill.currency),
                 "COLLECTING_SLOTS",
                 None,
                 {},
@@ -555,7 +564,7 @@ class ShawnAgentOrchestrator:
 
         if pay_amount <= Decimal("0.00"):
             return (
-                f"The verified balance for {target_bill.account_label} is already 0.00 {target_bill.currency}. Please specify an amount if you want to make a credit payment.",
+                t_msg(lang, "zero_balance", label=target_bill.account_label, ccy=target_bill.currency),
                 "IDLE",
                 None,
                 {},

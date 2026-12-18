@@ -160,7 +160,16 @@ export default function MobileHomeScreen() {
               {(["en", "sn", "nd"] as ShawnLanguage[]).map((code) => (
                 <Pressable
                   key={code}
-                  onPress={() => setLanguage(code)}
+                  onPress={() => {
+                    setLanguage(code);
+                    setAssistantReply(
+                      code === "sn"
+                        ? "Mhoro! Bayai maikorofoni mutaure neChiShona kuna $hawn."
+                        : code === "nd"
+                        ? "Salibonani! Cindezela umbhobho ukhulume ngesiNdebele lo-$hawn."
+                        : "Tap the microphone button and tell $hawn what you want to pay or check."
+                    );
+                  }}
                   style={[styles.langPill, language === code && styles.langPillActive]}
                 >
                   <Text style={[styles.langText, language === code && styles.langTextActive]}>
@@ -180,7 +189,17 @@ export default function MobileHomeScreen() {
                 <Ionicons name={recording ? "stop" : "mic"} size={44} color="#061311" />
               </Pressable>
               <Text style={[styles.micLabel, accessibleMode && styles.accessibleLarge]}>
-                {recording ? "Listening... Tap to Send" : "Tap & Speak to $hawn"}
+                {recording
+                  ? language === "sn"
+                    ? "Ndiri kuteerera... Bayai zvakare"
+                    : language === "nd"
+                    ? "Ngilalele... Cindezela futhi"
+                    : "Listening... Tap to Send"
+                  : language === "sn"
+                  ? "Bayai Mutaure neChiShona"
+                  : language === "nd"
+                  ? "Cindezela Ukhulume ngesiNdebele"
+                  : "Tap & Speak to $hawn"}
               </Text>
               <Text style={[styles.replyBox, accessibleMode && styles.accessibleLarge]}>{assistantReply}</Text>
 

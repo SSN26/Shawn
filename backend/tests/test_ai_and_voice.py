@@ -39,6 +39,76 @@ def test_multilingual_nlu_and_entities():
     assert nd.language == "nd"
     assert nd.intent == "VIEW_OUTSTANDING_BILLS"
 
+    sn_zesa = nlu_engine.understand("Tenga magetsi eZESA emadhora 20 pamita 14253647586")
+    assert sn_zesa.language == "sn"
+    assert sn_zesa.intent == "PAY_ELECTRICITY"
+    assert sn_zesa.entities["amount"] == "20.00"
+    assert sn_zesa.entities["meter_number"] == "14253647586"
+
+    nd_zesa = nlu_engine.understand("Thenga ugesi weZESA wamadola angu 20 kumitha 14253647586")
+    assert nd_zesa.language == "nd"
+    assert nd_zesa.intent == "PAY_ELECTRICITY"
+    assert nd_zesa.entities["amount"] == "20.00"
+    assert nd_zesa.entities["meter_number"] == "14253647586"
+
+
+def test_shona_and_ndebele_full_orchestrator_flows(client):
+    headers = auth_headers(client, "tendai.moyo@shawn.local", "ShawnCitizen2026!")
+
+    # Shona multi-turn: check council -> pay 50 -> cancel
+    sn1 = client.post("/api/v1/ai/chat", headers=headers, json={"message": "Tarisa mari yekanzuru", "language": "sn"}).json()
+    assert sn1["language"] == "sn"
+    assert sn1["intent"] == "CHECK_BALANCE"
+    assert "Heano mabhiri enyu" in sn1["reply"]
+
+    sn2 = client.post(
+        "/api/v1/ai/chat",
+        headers=headers,
+        json={"message": "Bhadhara madhora 50", "conversation_id": sn1["conversation_id"], "language": "sn"},
+    ).json()
+    assert sn2["language"] == "sn"
+    assert sn2["workflow_state"] == "AWAITING_AUTHORIZATION"
+    assert sn2["pending_authorization"]["amount"] == "50.00"
+    assert "Ndapota ongororai mutengo wekubhadhara uyu" in sn2["reply"]
+
+    sn3 = client.post(
+        "/api/v1/ai/chat",
+        headers=headers,
+        json={"message": "Kanzura bhadharo iroro", "conversation_id": sn1["conversation_id"], "language": "sn"},
+    ).json()
+    assert sn3["language"] == "sn"
+    assert sn3["workflow_state"] == "CANCELLED"
+    assert "chakanzurwa" in sn3["reply"]
+
+    # Ndebele multi-turn: check council -> pay 50 -> cancel
+    nd1 = client.post(
+        "/api/v1/ai/chat",
+        headers=headers,
+        json={"message": "Ngikweleda malini ekhansilini?", "language": "nd"},
+    ).json()
+    assert nd1["language"] == "nd"
+    assert nd1["intent"] == "CHECK_BALANCE"
+    assert "Nanka amabhili akho" in nd1["reply"]
+
+    nd2 = client.post(
+        "/api/v1/ai/chat",
+        headers=headers,
+        json={"message": "Bhadala amadola angu 50", "conversation_id": nd1["conversation_id"], "language": "nd"},
+    ).json()
+    assert nd2["language"] == "nd"
+    assert nd2["workflow_state"] == "AWAITING_AUTHORIZATION"
+    assert nd2["pending_authorization"]["amount"] == "50.00"
+    assert "Sicela uhlole isifinyezo sokubhadala" in nd2["reply"]
+
+    nd3 = client.post(
+        "/api/v1/ai/chat",
+        headers=headers,
+        json={"message": "Khansela ukubhadala kwami", "conversation_id": nd1["conversation_id"], "language": "nd"},
+    ).json()
+    assert nd3["language"] == "nd"
+    assert nd3["workflow_state"] == "CANCELLED"
+    assert "sesikhanseliwe" in nd3["reply"]
+
 
 def test_consented_anonymization_and_opt_out(tmp_path: Path):
     out_file = tmp_path / "consented.jsonl"

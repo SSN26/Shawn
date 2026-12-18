@@ -24,15 +24,16 @@
 
 ## Verified Test & Evaluation Results
 
-- **ML Evaluation (`ml/pipelines/evaluate.py` on synthetic multilingual dataset `v1.0.0-synthetic`):**
-  - Held-out 25% stratified accuracy: `0.7308`, Macro F1: `0.7225`
-  - Per-language held-out accuracy: English `0.7714`, isiNdebele `0.7727`, ChiShona `0.6190`
+- **ML Evaluation (`ml/pipelines/evaluate.py` on synthetic multilingual dataset `v1.1.0-synthetic`):**
+  - Held-out 25% stratified accuracy: `0.8085`, Macro F1: `0.8055`
+  - Per-language held-out accuracy: English `0.7949`, isiNdebele `0.8235`, ChiShona `0.8095`
   - Canonical multilingual probe accuracy: `1.0` (9/9)
   - Note: Benchmark is synthetic; live production accuracy requires consented pilot validation.
 - **Backend Automated Suite (`pytest Shawn/backend/tests -v`):**
-  - `12 passed` in `13.24s`:
+  - `13 passed` in `29.86s`:
     - Zero OpenAI dependency scan across `backend/app` and `ml`
-    - Multilingual NLU & entity extraction (EN/SN/ND)
+    - Multilingual NLU & entity extraction (EN/SN/ND, including Shona/Ndebele currency prefixes)
+    - End-to-end ChiShona & isiNdebele orchestrator multi-turn conversations (`test_shona_and_ndebele_full_orchestrator_flows`)
     - Consented anonymized capture & PII redaction
     - Voice DSP (VAD, noise suppression, barge-in, WAV synthesis), `/voice/interact`, `/ws/voice`, WhatsApp webhook
     - Decimal-only enforcement, 11-state machine transition guards, idempotency keys, explicit PIN authorization gate, ZETDC token generation, failure/timeout/delayed-webhook simulations, HMAC webhook validation, TOTP MFA enrollment

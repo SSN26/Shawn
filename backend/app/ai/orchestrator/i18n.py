@@ -1,0 +1,85 @@
+"""Localized response templates for English (en), ChiShona (sn), and isiNdebele (nd)."""
+
+from __future__ import annotations
+
+
+MESSAGES: dict[str, dict[str, str]] = {
+    "en": {
+        "clarify_fallback": "Could you please clarify your payment request?",
+        "cancelled": "Your payment request {ref} has been cancelled. No funds were debited.",
+        "no_pending_cancel": "There is no active pending payment request to cancel.",
+        "no_bills": "I checked your linked accounts and found no matching bills or balances. You can link a student, property, or meter in Accounts.",
+        "balances_header": "Here are your verified balances:",
+        "balances_footer": "Say e.g. 'Pay 50 dollars' or 'Pay full amount' to proceed.",
+        "no_transactions": "You have no transactions recorded yet.",
+        "transactions_header": "Your recent transactions:",
+        "tx_not_found": "I could not find a matching transaction reference on your account.",
+        "tx_status": "Transaction {ref} for {amt} {ccy} ({acct}) is currently {status}.",
+        "no_receipt": "No payment receipt found yet.",
+        "receipt_ready": "Receipt {rcp} for {amt} {ccy} is ready.",
+        "receipt_token": " Electricity token: {token}.",
+        "reminder_ask": "When and for which bill should I remind you?",
+        "reminder_scheduled": "Reminder scheduled for {date} ({category}). No automatic debit will occur without your explicit authorization; you can cancel anytime.",
+        "batch_none": "You currently have no unpaid balances for that selection.",
+        "batch_preparing": "Found {count} unpaid accounts. Preparing payment 1 of {count}:",
+        "elec_ask": "Please provide your meter number and amount.",
+        "multi_account": "I found multiple matching accounts. Please specify which one (or share the account number):",
+        "account_not_found": "I could not find a linked account for that request. Please provide the student number, property account, or meter number.",
+        "ask_amount": "Account {label} has balance {due} {ccy}. How much would you like to pay?",
+        "zero_balance": "The verified balance for {label} is already 0.00 {ccy}. Please specify an amount if you want to make a credit payment.",
+    },
+    "sn": {
+        "clarify_fallback": "Ndapota tsanangurai zvakajeka kuti munoda kubhadhara kana kutarisa chii?",
+        "cancelled": "Chikumbiro chenyu chekubhadhara {ref} chakanzurwa. Hapana mari yabviswa.",
+        "no_pending_cancel": "Hapana bhadharo rakamirira kukanhurwa parizvino.",
+        "no_bills": "Ndoringa maakaunti enyu akabatanidzwa asi hapana mabhiri akakodzera awanikwa.",
+        "balances_header": "Heano mabhiri enyu akasimbiswa:",
+        "balances_footer": "Itii semuenzaniso 'Bhadhara madhora 50' kana 'Bhadhara mari yose' kuti muenderere mberi.",
+        "no_transactions": "Hamuna mabhadharo akanyorwa parizvino.",
+        "transactions_header": "Mabhadharo enyu ekupedzisira:",
+        "tx_not_found": "Handina kuwana transaction reference iyoyo paakaunti yenyu.",
+        "tx_status": "Bhadharo {ref} re {amt} {ccy} ({acct}) parizvino riri pa {status}.",
+        "no_receipt": "Hapana risiti yebhadharo yawanikwa parizvino.",
+        "receipt_ready": "Risiti {rcp} ye {amt} {ccy} yagadzirwa.",
+        "receipt_token": " Token yemagetsi: {token}.",
+        "reminder_ask": "Ndikuyeuchidzei rini uye nezvebhiri ripi?",
+        "reminder_scheduled": "Yeuchidzo yaiswa musi wa {date} ({category}). Hapana mari inobviswa pasina mvumo yenyu; munogona kukanzura chero nguva.",
+        "batch_none": "Parizvino hamuna mabhiri asina kubhadharwa pasarudzo iyoyo.",
+        "batch_preparing": "Ndawana maakaunti {count} asina kubhadharwa. Ndiri kugadzirira bhadharo 1 pa {count}:",
+        "elec_ask": "Ndapota ipai nhamba yemita nemari yamunoda kutenga.",
+        "multi_account": "Ndawana maakaunti akawanda akafanana. Ndapota sarudzai rimwe chete kana kupa nhamba yeakaunti:",
+        "account_not_found": "Handina kuwana akaunti yakabatanidzwa yechikumbiro ichi. Ndapota ipai nhamba yemwana, yekanzuru, kana yemita.",
+        "ask_amount": "Akaunti {label} ine chikwereti che {due} {ccy}. Munoda kubhadhara marii?",
+        "zero_balance": "Chikwereti che {label} chava pa 0.00 {ccy}. Ndapota taurai mari yamunoda kubhadhara kana muchida kuisa kiredhiti.",
+    },
+    "nd": {
+        "clarify_fallback": "Sicela ucacise ukuthi ufuna ukubhadala noma ukuhlola yiphi i-akhawunti.",
+        "cancelled": "Isicelo sakho sokubhadala {ref} sesikhanseliwe. Akukho mali ethathiweyo.",
+        "no_pending_cancel": "Akukho ukubhadala okulindileyo okungakhanselwa okwamanje.",
+        "no_bills": "Ngihlolile ama-akhawunti akho ahlanganisiwe kodwa angitholanga amabhili ahambelanayo.",
+        "balances_header": "Nanka amabhili akho aqinisekisiweyo:",
+        "balances_footer": "Tjho njengokuthi 'Bhadala amadola angu 50' noma 'Bhadala imali yonke' ukuze uqhubeke.",
+        "no_transactions": "Awukabi lamatransactions abhaliweyo okwamanje.",
+        "transactions_header": "Ukubhadala kwakho kwakamuva:",
+        "tx_not_found": "Angitholanga i-transaction reference efanayo ku-akhawunti yakho.",
+        "tx_status": "Ukubhadala {ref} okungu {amt} {ccy} ({acct}) okwamanje kumi ku {status}.",
+        "no_receipt": "Ayikatholakali irisithi yokubhadala okwamanje.",
+        "receipt_ready": "Irisithi {rcp} ye {amt} {ccy} isilungile.",
+        "receipt_token": " Itokheni kagesi: {token}.",
+        "reminder_ask": "Ngikukhumbuze nini futhi ngaliphi ibhili?",
+        "reminder_scheduled": "Isikhumbuzo sibekiwe ngomhla ka {date} ({category}). Akukho mali ezathathwa ngaphandle kwemvumo yakho; ungakhansela noma nini.",
+        "batch_none": "Okwamanje awulawo amabhili angabhadalwanga kulokho okukhethileyo.",
+        "batch_preparing": "Ngithole ama-akhawunti angu {count} angabhadalwanga. Ngilungisa ukubhadala 1 kwe {count}:",
+        "elec_ask": "Sicela unikeze inombolo yemitha yakho lemali ofuna ukuyithenga.",
+        "multi_account": "Ngithole ama-akhawunti amaningi afanayo. Sicela ukhethe elilodwa noma unikeze inombolo ye-akhawunti:",
+        "account_not_found": "Angitholanga i-akhawunti ehlanganisiweyo yaleso sicelo. Sicela unikeze inombolo yomntwana, yekhansili, noma yemitha.",
+        "ask_amount": "I-akhawunti {label} ilesikwelede esingu {due} {ccy}. Ufuna ukubhadala malini?",
+        "zero_balance": "Ibhalansi eqinisekisiweyo ye {label} isiku 0.00 {ccy}. Sicela usho imali ofuna ukuyibhadala uma ufuna ukufaka ikhredithi.",
+    },
+}
+
+
+def t_msg(language: str, key: str, **kwargs: object) -> str:
+    lang_map = MESSAGES.get(language, MESSAGES["en"])
+    template = lang_map.get(key, MESSAGES["en"][key])
+    return template.format(**kwargs)

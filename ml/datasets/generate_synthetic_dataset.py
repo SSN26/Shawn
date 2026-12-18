@@ -12,9 +12,8 @@ from pathlib import Path
 from typing import Any
 
 
-DATASET_VERSION = "v1.0.0-synthetic"
+DATASET_VERSION = "v1.1.0-synthetic"
 
-# All 14 canonical payment intents + clarification/confirmation/greeting support
 CANONICAL_INTENTS = [
     "CHECK_BALANCE",
     "PAY_SCHOOL_FEES",
@@ -55,22 +54,30 @@ def _build_templates() -> list[tuple[str, str, list[str]]]:
         ("CHECK_BALANCE", "sn", [
             "Ndine chikwereti chakawanda sei kuchikoro?",
             "Tarisa mari yechikoro yasara pamwana wangu",
+            "Tarisa mari yekanzuru",
+            "Tarisa marates angu ekanzuru",
             "Ndinokwereta kanzuru marii?",
             "Tarisa bharansi yekanzuru yemusha wangu",
-            "Mari yechikoro yaTendai yasara yakawanda sei?",
+            "Mari yechikoro yaKudzai yasara yakawanda sei?",
             "Ndiudze chikwereti changu cheHarare City Council",
             "Tarisa mari yemvura yasara",
             "Ndinoda kuziva kuti chikwereti changu chakadii",
+            "Ndine chikwereti chei kuchikoro chaRutendo?",
+            "Checka mari yekanzuru yangu paHCC-992014",
         ]),
         ("CHECK_BALANCE", "nd", [
             "Ngikweleda malini ekhansilini?",
             "Hlola ibhalansi yemali yesikolo somntwana wami",
+            "Hlola imali yekhansili",
+            "Hlola irayithi yami yekhansili",
             "Kusale malini ezindlekweni zesikolo?",
             "Ngitshela ukuthi ngikweleda malini kumasipala",
             "Hlola isikwelede sami seHarare City Council",
             "Imali yamanzi eseleyo yimalini?",
             "Ngifuna ukwazi ibhalansi yami yesikolo",
-            "Ngikweleda malini ngekhansili?",
+            "Ngikweleda malini ngesikolo sikaKudzai?",
+            "Hlola ibhalansi ye-akhawunti HCC-992014",
+            "Imali yesikolo eseleyo yimalini?",
         ]),
         # PAY_SCHOOL_FEES
         ("PAY_SCHOOL_FEES", "en", [
@@ -86,24 +93,32 @@ def _build_templates() -> list[tuple[str, str, list[str]]]:
             "Pay school fees for student number SG-4412",
         ]),
         ("PAY_SCHOOL_FEES", "sn", [
+            "Bhadhara mari yechikoro",
             "Bhadhara mari yechikoro yemwana wangu",
             "Ndinoda kubhadhara mari yechikoro yevana vaviri",
-            "Bhadhara fizi yaTendai kuSt. George's College",
+            "Bhadhara fizi yaKudzai kuSt. George's College",
             "Bhadhara madhora 150 emari yechikoro neEcoCash",
             "Ndibhadharirewo mari yechikoro yemwana",
             "Ndinoda kubhadhara chikoro chaRutendo",
             "Bhadhara mari yechikoro neZiG",
             "Ndibhadharire fizi yevana vangu kuchikoro",
+            "Bhadhara school fees dzemwana wangu STU-2026-001",
+            "Isa mari yechikoro $100 kuchikoro",
+            "Ndinoda kubhadhara levy nemari yechikoro",
         ]),
         ("PAY_SCHOOL_FEES", "nd", [
+            "Bhadala imali yesikolo",
             "Bhadala imali yesikolo somntwana wami",
             "Ngifuna ukubhadala imbadalo yesikolo yabantwana ababili",
-            "Bhadala amafizi kaTendai eSt. George's College",
+            "Bhadala amafizi kaKudzai eSt. George's College",
             "Bhadala amadola angu 150 esikolo ngeEcoCash",
             "Ngibhadalele imali yesikolo somntwana",
             "Ngifuna ukubhadala isikolo sikaRutendo",
             "Bhadala imbadalo yesikolo ngeZiG",
             "Ngicela ukubhadala amafizi esikolo",
+            "Bhadala imali yesikolo ye-STU-2026-001",
+            "Faka imali yesikolo $100 esikolweni",
+            "Ngifuna ukubhadala i-tuition lemali yesikolo",
         ]),
         # PAY_COUNCIL_RATES
         ("PAY_COUNCIL_RATES", "en", [
@@ -127,6 +142,8 @@ def _build_templates() -> list[tuple[str, str, list[str]]]:
             "Bhadhara chikwereti chekanzuru neEcoCash",
             "Ndinoda kubhadhara mutero weimba yangu",
             "Bhadhara mutero weBulawayo City Council",
+            "Bhadhara rates dzekanzuru yeHarare izvozvi",
+            "Isa mari pamutero wekanzuru",
         ]),
         ("PAY_COUNCIL_RATES", "nd", [
             "Bhadala imithelo yekhansili",
@@ -134,9 +151,11 @@ def _build_templates() -> list[tuple[str, str, list[str]]]:
             "Bhadala irayithi yekhansili ku-akhawunti HCC-992014",
             "Bhadala amadola angu 80 omthelo wendlu",
             "Ngibhadalele imali yekhansili",
-            "Bhadala isikwelede sekansili ngeEcoCash",
+            "Bhadala isikwelede sekhansili ngeEcoCash",
             "Ngifuna ukubhadala irayithi yendlu yami",
             "Bhadala imithelo yeBulawayo City Council",
+            "Bhadala ikhansili yeHarare khathesi",
+            "Faka imali emthelweni wekhansili",
         ]),
         # PAY_ELECTRICITY
         ("PAY_ELECTRICITY", "en", [
@@ -154,22 +173,26 @@ def _build_templates() -> list[tuple[str, str, list[str]]]:
         ("PAY_ELECTRICITY", "sn", [
             "Tenga magetsi eZESA emadhora 20",
             "Ndinoda kutenga magetsi e$30",
+            "Tenga magetsi e$20 pamita 14253647586",
             "Bhadhara magetsi pamita 14253647586",
             "Tenga maunits emagetsi e50 ZiG",
             "Nditengerewo token yemagetsi neEcoCash",
             "Isa magetsi pamita yangu",
             "Ndinoda magetsi eZETDC emadhora 15",
             "Tenga magetsi emadhora 25",
+            "Ndinoda kutenga token yeZESA ye$20",
         ]),
         ("PAY_ELECTRICITY", "nd", [
             "Thenga ugesi weZESA wamadola angu 20",
             "Ngifuna ukuthenga ugesi we$30",
+            "Thenga ugesi we$20 kumitha 14253647586",
             "Bhadala ugesi kumitha 14253647586",
             "Thenga ama-units kagesi we 50 ZiG",
             "Ngithengele itokheni kagesi ngeEcoCash",
             "Faka ugesi kumitha yami",
             "Ngifuna ugesi weZETDC wamadola angu 15",
             "Thenga ugesi wamadola angu 25",
+            "Ngifuna ukuthenga itokheni yeZESA ye$20",
         ]),
         # PAY_WATER
         ("PAY_WATER", "en", [
@@ -191,6 +214,8 @@ def _build_templates() -> list[tuple[str, str, list[str]]]:
             "Bhadhara chikwereti chemvura yese",
             "Ndinoda kubhadhara mvura neEcoCash",
             "Bhadhara bhiri remvura yemumba",
+            "Isa madhora 20 pamari yemvura",
+            "Bhadhara mvura yekanzuru",
         ]),
         ("PAY_WATER", "nd", [
             "Bhadala ibhili lamanzi",
@@ -201,6 +226,8 @@ def _build_templates() -> list[tuple[str, str, list[str]]]:
             "Bhadala isikwelede samanzi sonke",
             "Ngifuna ukubhadala amanzi ngeEcoCash",
             "Bhadala ibhili lamanzi lendlu",
+            "Faka amadola angu 20 emalini yamanzi",
+            "Bhadala amanzi ekhansili",
         ]),
         # PAY_BUSINESS_INVOICE
         ("PAY_BUSINESS_INVOICE", "en", [
@@ -220,6 +247,8 @@ def _build_templates() -> list[tuple[str, str, list[str]]]:
             "Ndinoda kubhadhara inivoisi yeZimNet Fiber",
             "Bhadhara inivoisi yevendor",
             "Bhadhara mari yemutengesi kubhanga",
+            "Bhadhara inivoisi yaTechServe",
+            "Ndibhadharire bhiri rebizinesi INV-2026-881",
         ]),
         ("PAY_BUSINESS_INVOICE", "nd", [
             "Bhadala i-invoyisi yebhizinisi INV-2026-881",
@@ -228,6 +257,8 @@ def _build_templates() -> list[tuple[str, str, list[str]]]:
             "Ngifuna ukubhadala i-invoyisi yeZimNet Fiber",
             "Bhadala i-invoyisi yomthengisi",
             "Bhadala imali yomthengisi ngebhanga",
+            "Bhadala i-invoyisi yeTechServe",
+            "Ngibhadalele ibhili lebhizinisi INV-2026-881",
         ]),
         # VIEW_TRANSACTIONS
         ("VIEW_TRANSACTIONS", "en", [
@@ -247,6 +278,8 @@ def _build_templates() -> list[tuple[str, str, list[str]]]:
             "Ratidza matransactions angu emwedzi uno",
             "Ndiratidze mari dzandakabhadhara",
             "Taridza list yemabhadharo ose",
+            "Ndiratidze mabhadharo andakaita",
+            "Ndione history yemabhadharo angu",
         ]),
         ("VIEW_TRANSACTIONS", "nd", [
             "Ngikhombise ukubhadala kwami okuhlanu okwedlule",
@@ -255,6 +288,8 @@ def _build_templates() -> list[tuple[str, str, list[str]]]:
             "Khombisa ama-transactions ami alenyanga",
             "Ngikhombise imali engiyibhadalile",
             "Bonisa uhlu lokubhadala kwami",
+            "Ngikhombise umlando wemali engiyibhadalile",
+            "Ngibonise ama-transactions ami okugcina",
         ]),
         # GET_RECEIPT
         ("GET_RECEIPT", "en", [
@@ -274,6 +309,8 @@ def _build_templates() -> list[tuple[str, str, list[str]]]:
             "Ratidza risiti yetoken yemagetsi",
             "Ndipewo risiti yemari yechikoro",
             "Ndowana sei risiti yekanzuru?",
+            "Ndiratidze risiti yangu yekupedzisira",
+            "Ndipe risiti yeripoti yebhadharo",
         ]),
         ("GET_RECEIPT", "nd", [
             "Ngiphe irisithi yokubhadala kwami kokugcina",
@@ -282,6 +319,8 @@ def _build_templates() -> list[tuple[str, str, list[str]]]:
             "Khombisa irisithi yetokheni kagesi",
             "Ngicela irisithi yemali yesikolo",
             "Ngithola njani irisithi yekhansili?",
+            "Ngikhombise irisithi yami yokugcina",
+            "Ngiphe ubufakazi bokubhadala kwami",
         ]),
         # SCHEDULE_REMINDER
         ("SCHEDULE_REMINDER", "en", [
@@ -301,6 +340,8 @@ def _build_templates() -> list[tuple[str, str, list[str]]]:
             "Ndiyeuchidze svondo rinouya kutenga magetsi",
             "Gadzira yeuchidzo yekubhadhara kanzuru",
             "Ndinyorere reminder yekubhadhara chikoro",
+            "Ndiyeuchidze mangwana kubhadhara mari yechikoro",
+            "Isa reminder yemutero wekanzuru mwedzi unouya",
         ]),
         ("SCHEDULE_REMINDER", "nd", [
             "Ngikhumbuze ukubhadala irayithi ngenyanga ezayo",
@@ -309,6 +350,8 @@ def _build_templates() -> list[tuple[str, str, list[str]]]:
             "Ngikhumbuze ngeviki elizayo ukuthenga ugesi",
             "Yenza isikhumbuzo sokubhadala ikhansili",
             "Ngibekele i-reminder yokubhadala isikolo",
+            "Ngikhumbuze kusasa ukubhadala imali yesikolo",
+            "Faka isikhumbuzo semithelo yekhansili ngenyanga ezayo",
         ]),
         # VIEW_OUTSTANDING_BILLS
         ("VIEW_OUTSTANDING_BILLS", "en", [
@@ -323,19 +366,23 @@ def _build_templates() -> list[tuple[str, str, list[str]]]:
         ]),
         ("VIEW_OUTSTANDING_BILLS", "sn", [
             "Ndiratidze mabhiri angu ose asina kubhadharwa",
+            "Ndiratidze mabhiri angu ose",
             "Ndeapi mabhiri andinofanira kubhadhara?",
             "Ratidza zvikwereti zvose zviripo",
             "Ndeipi mari inoda kubhadharwa mwedzi uno?",
             "Ndiratidze mabhiri echikoro neekanzuru asara",
             "Chii chasara kubhadharwa?",
+            "Mabhiri angu ose akamira sei?",
         ]),
         ("VIEW_OUTSTANDING_BILLS", "nd", [
             "Ngikhombise zonke izikwelede zami ezingabhadalwanga",
+            "Ngikhombise wonke amabhili ami",
             "Yiziphi izikwelede okumele ngizibhadale?",
             "Bonisa wonke amabhili ami angakabhadalwa",
             "Yini okumele ibhadalwe kulenyanga?",
             "Ngikhombise amabhili esikolo lawekhansili asele",
             "Kukhona yini izikwelede ezisele?",
+            "Ngibonise zonke izikwelede zami",
         ]),
         # CANCEL_PAYMENT_REQUEST
         ("CANCEL_PAYMENT_REQUEST", "en", [
@@ -355,6 +402,8 @@ def _build_templates() -> list[tuple[str, str, list[str]]]:
             "Kanzura chikumbiro chekubhadhara",
             "Bvisa bhadharo randakakumbira",
             "Usapfuurira mberi nekubhadhara",
+            "Kanzura izvozvi",
+            "Mira kubhadhara",
         ]),
         ("CANCEL_PAYMENT_REQUEST", "nd", [
             "Khansela leso sicelo sokubhadala",
@@ -363,6 +412,8 @@ def _build_templates() -> list[tuple[str, str, list[str]]]:
             "Khansela ukubhadala kwami kwamanje",
             "Susa isicelo sokubhadala",
             "Ungaqhubeki ngokubhadala",
+            "Khansela khathesi",
+            "Yekela ukubhadala",
         ]),
         # PAY_PARTIAL_AMOUNT
         ("PAY_PARTIAL_AMOUNT", "en", [
@@ -376,20 +427,24 @@ def _build_templates() -> list[tuple[str, str, list[str]]]:
             "Put 50 USD towards the water balance",
         ]),
         ("PAY_PARTIAL_AMOUNT", "sn", [
+            "Bhadhara madhora 50",
             "Bhadhara madhora 100 kuchikamu chemari yechikoro",
             "Bhadhara $50 chete pachikwereti chekanzuru",
             "Ndinoda kubhadhara chidimbu chemadhora 75",
             "Bhadhara hafu yemari yasara",
             "Isa $40 pamutero wekanzuru izvozvi",
             "Ndinoda kubhadhara chikamu che$100 chete",
+            "Bhadhara 50 USD chete",
         ]),
         ("PAY_PARTIAL_AMOUNT", "nd", [
+            "Bhadala amadola angu 50",
             "Bhadala amadola angu 100 enxenyeni yemali yesikolo",
             "Bhadala u-$50 kuphela esikweledeni sekhansili",
             "Ngifuna ukubhadala ingxenye yamadola angu 75",
             "Bhadala uhhafu wemali eseleyo",
             "Faka u-$40 emithelweni yekhansili khathesi",
             "Ngifuna ukubhadala u-$100 kuphela kwesikwelede",
+            "Bhadala u-50 USD kuphela",
         ]),
         # PAY_FULL_AMOUNT
         ("PAY_FULL_AMOUNT", "en", [
@@ -409,6 +464,8 @@ def _build_templates() -> list[tuple[str, str, list[str]]]:
             "Bhadhara zvikwereti zvose zvakakwana",
             "Cleara mabhiri ose asina kubhadharwa",
             "Bhadhara mutero wose wekanzuru",
+            "Bhadhara mari yose yakasara",
+            "Pedza kubhadhara mabhiri ose",
         ]),
         ("PAY_FULL_AMOUNT", "nd", [
             "Bhadala wonke amabhili ami asele",
@@ -417,6 +474,8 @@ def _build_templates() -> list[tuple[str, str, list[str]]]:
             "Bhadala zonke izikwelede ngokugcwele",
             "Sula wonke amabhili angakabhadalwa",
             "Bhadala yonke imali yekhansili",
+            "Bhadala imali yonke eseleyo",
+            "Qeda wonke amabhili ami",
         ]),
         # CHECK_PAYMENT_STATUS
         ("CHECK_PAYMENT_STATUS", "en", [
@@ -436,6 +495,8 @@ def _build_templates() -> list[tuple[str, str, list[str]]]:
             "EcoCash payment yangu ichiri kuita process here?",
             "Ongorora transaction reference SHN-99210",
             "Tarisa kana bhadharo rakabudirira",
+            "Bhadharo rangu rakapfuura here?",
+            "Ongorora kuti mari yasvika here",
         ]),
         ("CHECK_PAYMENT_STATUS", "nd", [
             "Hlola ukuthi ukubhadala kwami SHN-20261218-001 kuphumelele yini",
@@ -444,6 +505,8 @@ def _build_templates() -> list[tuple[str, str, list[str]]]:
             "Ukubhadala kwami kweEcoCash kusasebenza yini?",
             "Landelela i-reference yokubhadala SHN-99210",
             "Hlola ukuthi ukubhadala kuphumelele noma kwehlulekile",
+            "Ukubhadala kwami kuphumelele yini?",
+            "Hlola isimo setransaction yami",
         ]),
     ]
 

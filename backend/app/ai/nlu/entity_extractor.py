@@ -7,18 +7,36 @@ from decimal import Decimal, InvalidOperation
 from typing import Any
 
 
+ENGLISH_MARKERS = {
+    "check", "pay", "show", "balance", "rates", "school", "fees", "electricity",
+    "water", "receipt", "transactions", "remind", "cancel", "invoice", "outstanding",
+    "bills", "dollars", "worth", "please", "much", "owe", "my", "the",
+}
+
 SHONA_MARKERS = {
-    "mari", "yechikoro", "mwana", "vana", "kanzuru", "mutero", "magetsi", "mvura",
-    "bhadhara", "ndibhadharirewo", "ndinoda", "ndiratizve", "ndiratizde", "ndiratidze",
-    "tarisa", "risiti", "yeuchidzo", "ndiyeuchidze", "mwedzi", "chikwereti", "madhora",
-    "mabhiri", "bhiri", "kanzura", "chidimbu", "izvozvi", "yese", "zvose", "ndipe",
+    "mari", "yechikoro", "mwana", "vana", "kanzuru", "yekanzuru", "dzekanzuru", "wekanzuru",
+    "mutero", "marates", "magetsi", "mvura", "yemvura", "remvura", "bhadhara", "kubhadhara",
+    "ndibhadharirewo", "ndibhadharire", "ndinoda", "ndiratidze", "ratidza", "tarisa",
+    "risiti", "yeuchidzo", "ndiyeuchidze", "mwedzi", "unouya", "chikwereti", "zvikwereti",
+    "madhora", "emadhora", "yemadhora", "nemadhora", "mabhiri", "bhiri", "kanzura",
+    "chidimbu", "chikamu", "izvozvi", "yese", "zvose", "chose", "ose", "ndipe", "ndipewo",
+    "tenga", "kutenga", "nditengerewo", "pamita", "akaunti", "kuchikoro", "fizi",
+    "ndinokwereta", "ndiudze", "yakawanda", "marii", "yasara", "akasara", "rakapfuura",
+    "mangwana", "svondo", "inivoisi", "mutengesi", "kubhanga", "chete",
 }
 
 NDEBELE_MARKERS = {
-    "imali", "imbadalo", "yesikolo", "umntwana", "abantwana", "ikhansili", "imithelo",
-    "ugesi", "amanzi", "bhadala", "ngifuna", "ngikhombise", "hlola", "irisithi",
-    "ngikhumbuze", "isikhumbuzo", "nyanga", "izikwelede", "amadola", "amabhili",
-    "khansela", "ingxenye", "khathesi", "konke", "ngiphe", "amafizi", "ngikweleda",
+    "imali", "imbadalo", "yesikolo", "esikolweni", "isikolo", "umntwana", "abantwana",
+    "ikhansili", "yekhansili", "ekhansilini", "kumasipala", "imithelo", "emithelweni",
+    "ugesi", "kagesi", "amanzi", "yamanzi", "lamanzi", "bhadala", "ukubhadala",
+    "ngibhadalele", "ngifuna", "ngicela", "ngikhombise", "ngibonise", "khombisa",
+    "bonisa", "hlola", "irisithi", "ngiphe", "ngikhumbuze", "isikhumbuzo", "nyanga",
+    "ngenyanga", "ezayo", "izikwelede", "isikwelede", "amadola", "wamadola", "yamadola",
+    "ngamadola", "amabhili", "ibhili", "khansela", "yekela", "ingxenye", "enxenyeni",
+    "khathesi", "konke", "wonke", "zonke", "sonke", "amafizi", "ngikweleda", "malini",
+    "yimalini", "thenga", "ukuthenga", "ngithengele", "kumitha", "itokheni", "eseleyo",
+    "asele", "kuphela", "kusasa", "ngeviki", "elizayo", "umlando", "ngebhanga",
+    "umthengisi", "kuphumelele", "isifikile", "ngitshela",
 }
 
 MUNICIPALITIES = [
@@ -36,7 +54,7 @@ KNOWN_INSTITUTIONS = [
     ("St. George's College", "school_fees", ["st. george", "st george", "st georges"]),
     ("Arundel School", "school_fees", ["arundel"]),
     ("Prince Edward School", "school_fees", ["prince edward"]),
-    ("Harare City Council", "council_rates", ["harare city council", "harare council", "kanzuru yeharare"]),
+    ("Harare City Council", "council_rates", ["harare city council", "harare council", "kanzuru yeharare", "ikhansili yeharare"]),
     ("Bulawayo City Council", "council_rates", ["bulawayo city council", "bulawayo council"]),
     ("ZETDC (ZESA)", "electricity", ["zesa", "zetdc", "izesa", "magetsi", "ugesi"]),
     ("Harare Water", "water", ["harare water"]),
@@ -49,20 +67,23 @@ PAYMENT_METHOD_MAP = {
     "onemoney": ["onemoney", "one money"],
     "innbucks": ["innbucks", "inn bucks"],
     "paynow": ["paynow", "pay now"],
-    "zimswitch": ["zimswitch", "zim switch", "bank transfer", "bank", "card", "swipe"],
+    "zimswitch": ["zimswitch", "zim switch", "bank transfer", "kubhanga", "ngebhanga", "bank", "card", "swipe"],
 }
 
 
 def detect_language(text: str, default: str = "en") -> str:
-    """Identify English ('en'), Shona ('sn'), or Ndebele ('nd') from token cues."""
+    """Identify English ('en'), Shona ('sn'), or Ndebele ('nd'), respecting default on neutral inputs."""
     tokens = set(re.findall(r"[a-zA-Z']+", text.lower()))
     sn_hits = len(tokens & SHONA_MARKERS)
     nd_hits = len(tokens & NDEBELE_MARKERS)
+    en_hits = len(tokens & ENGLISH_MARKERS)
     if sn_hits > nd_hits and sn_hits >= 1:
         return "sn"
     if nd_hits > sn_hits and nd_hits >= 1:
         return "nd"
-    return default
+    if en_hits >= 1:
+        return "en"
+    return default if default in ("en", "sn", "nd") else "en"
 
 
 def extract_entities(
@@ -71,23 +92,25 @@ def extract_entities(
     known_students: list[str] | None = None,
     known_institutions: list[str] | None = None,
 ) -> dict[str, Any]:
-    """Extract structured payment entities without assuming missing values."""
+    """Extract structured payment entities across English, Shona, and Ndebele."""
     entities: dict[str, Any] = {}
     lowered = text.lower()
 
-    # 1. Currency detection
+    # 1. Currency detection (handles Shona/Ndebele noun prefixes e-/ye-/ne-/wa-/nga-)
     if re.search(r"\b(?:zig|zwg|zimbabwe\s+gold|bond)\b", lowered):
         entities["currency"] = "ZiG"
-    elif re.search(r"\b(?:zar|rand|rands|marandi)\b", lowered):
+    elif re.search(r"\b(?:zar|rands?|marandi)\b", lowered):
         entities["currency"] = "ZAR"
-    elif "$" in text or re.search(r"\b(?:usd|us\$|dollar|dollars|madhora|amadola)\b", lowered):
+    elif "$" in text or re.search(
+        r"\b(?:usd|us\$|dollars?|[eywn]?a?madhora|[wnya]?amadola)\b", lowered
+    ):
         entities["currency"] = "USD"
 
     # 2. Monetary amount extraction (strictly converted to normalized Decimal string)
     amount_patterns = [
         r"\$\s*(\d+(?:[.,]\d{1,2})?)",
-        r"(\d+(?:[.,]\d{1,2})?)\s*(?:usd|zig|zwg|zar|dollars?|madhora|amadola(?:\s+angu)?|rands?)\b",
-        r"(?:pay|worth|of|towards|bhadhara|bhadala|madhora|amadola\s+angu|tenga|thenga)\s+\$?(\d+(?:[.,]\d{1,2})?)\b",
+        r"(\d+(?:[.,]\d{1,2})?)\s*(?:usd|zig|zwg|zar|dollars?|[eywn]?a?madhora|[wnya]?amadola(?:\s+angu)?|rands?)\b",
+        r"(?:pay|worth|of|towards|bhadhara|bhadala|isa|faka|tenga|thenga|[eywn]?a?madhora|[wnya]?amadola(?:\s+angu)?)\s+(?:u-)?\$?(\d+(?:[.,]\d{1,2})?)\b",
     ]
     for pattern in amount_patterns:
         m = re.search(pattern, lowered)
@@ -148,20 +171,20 @@ def extract_entities(
                 entities["institution_name"] = inst
                 break
 
-    # 7. Payment category explicit lexical clues
+    # 7. Payment category explicit lexical clues (EN/SN/ND)
     if "payment_category" not in entities:
-        if any(k in lowered for k in ["school", "tuition", "levy", "yechikoro", "chikoro", "yesikolo", "isikolo", "fizi", "amafizi"]):
+        if any(k in lowered for k in ["school", "tuition", "levy", "yechikoro", "kuchikoro", "chikoro", "yesikolo", "esikolweni", "isikolo", "fizi", "amafizi"]):
             entities["payment_category"] = "school_fees"
-        elif any(k in lowered for k in ["rate", "council", "municipality", "kanzuru", "mutero", "ikhansili", "imithelo", "irayithi"]):
+        elif any(k in lowered for k in ["rate", "council", "municipality", "kanzuru", "mutero", "marates", "ikhansili", "ekhansilini", "imithelo", "emithelweni", "irayithi", "masipala"]):
             entities["payment_category"] = "council_rates"
-        elif any(k in lowered for k in ["electric", "zesa", "zetdc", "power", "magetsi", "ugesi", "token"]):
+        elif any(k in lowered for k in ["electric", "zesa", "zetdc", "power", "magetsi", "ugesi", "kagesi", "token", "itokheni"]):
             entities["payment_category"] = "electricity"
         elif any(k in lowered for k in ["water", "mvura", "amanzi"]):
             entities["payment_category"] = "water"
-        elif any(k in lowered for k in ["invoice", "supplier", "merchant", "vendor", "business", "inivoisi", "invoyisi"]):
+        elif any(k in lowered for k in ["invoice", "supplier", "merchant", "vendor", "business", "inivoisi", "invoyisi", "bhizimisi", "bhizinisi"]):
             entities["payment_category"] = "business_invoice"
 
-    # 8. Student name matching (from user's linked students first, then contextual phrase)
+    # 8. Student name matching
     if known_students:
         for student in known_students:
             first = student.split()[0].lower()
@@ -170,7 +193,7 @@ def extract_entities(
                 break
     if "student_name" not in entities:
         stu_name_m = re.search(
-            r"(?:for\s+student|for\s+my\s+child|for|ya|ka)\s+([A-Z][a-z]{2,}(?:\s+[A-Z][a-z]{2,})?)",
+            r"(?:for\s+student|for\s+my\s+child|for|ya|dza|ka|sika)\s+([A-Z][a-z]{2,}(?:\s+[A-Z][a-z]{2,})?)",
             text,
         )
         if stu_name_m:
@@ -180,7 +203,7 @@ def extract_entities(
 
     # 9. Payment date / schedule phrase
     date_m = re.search(
-        r"\b(\d{4}-\d{2}-\d{2}|next\s+month|next\s+week|tomorrow|today|mwedzi\s+unouya|svondo\s+rinouya|ngenyanga\s+ezayo|ngeviki\s+elizayo|(?:january|february|march|april|may|june|july|august|september|october|november|december)\s+\d{1,2})\b",
+        r"\b(\d{4}-\d{2}-\d{2}|next\s+month|next\s+week|tomorrow|today|mwedzi\s+unouya|svondo\s+rinouya|mangwana|ngenyanga\s+ezayo|ngeviki\s+elizayo|kusasa|(?:january|february|march|april|may|june|july|august|september|october|november|december|ndira|masingana)\s+\d{1,2})\b",
         lowered,
     )
     if date_m:
@@ -193,7 +216,7 @@ def extract_entities(
             break
 
     # 11. Multi-child / batch flag
-    if any(k in lowered for k in ["two children", "all children", "both children", "vana vaviri", "abantwana ababili", "all my outstanding", "mabhiri angu ose", "wonke amabhili"]):
+    if any(k in lowered for k in ["two children", "all children", "both children", "vana vaviri", "abantwana ababili", "all my outstanding", "mabhiri angu ose", "wonke amabhili", "zvikwereti zvose", "zonke izikwelede"]):
         entities["batch_scope"] = "multiple"
 
     return entities
