@@ -14,7 +14,7 @@ export function ShawnLogo({ size = "md", showSubtitle = false }: ShawnLogoProps)
   const textSize = size === "lg" ? "text-3xl" : size === "sm" ? "text-lg" : "text-2xl";
 
   return (
-    <div className="inline-flex items-center gap-2.5 select-none" aria-label="Shawn Intelligent AI Payments">
+    <div className="inline-flex items-center gap-2.5 select-none" aria-label="$hawn Smart Payments">
       <svg
         width={dim}
         height={dim}
@@ -51,7 +51,7 @@ export function ShawnLogo({ size = "md", showSubtitle = false }: ShawnLogoProps)
         </span>
         {showSubtitle && (
           <span className="text-[11px] font-medium tracking-wider uppercase text-emerald-300/80 mt-0.5">
-            Intelligent AI Payments
+            Smart Payments
           </span>
         )}
       </div>

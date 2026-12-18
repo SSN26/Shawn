@@ -4,9 +4,9 @@ import "./globals.css";
 import { ShawnLogo } from "@/components/ShawnLogo";
 
 export const metadata: Metadata = {
-  title: "$hawn — Intelligent AI Payments Platform",
+  title: "$hawn — Smart Payments Platform",
   description:
-    "Self-hosted voice-first AI payments platform connecting schools, municipalities, utilities, businesses, and banks.",
+    "Self-hosted voice-first smart payments platform connecting schools, municipalities, utilities, businesses, and banks.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

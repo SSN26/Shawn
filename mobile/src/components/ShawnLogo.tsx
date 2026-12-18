@@ -4,7 +4,7 @@ import Svg, { Defs, LinearGradient, Path, Rect, Stop } from "react-native-svg";
 
 export function ShawnLogo({ size = 40 }: { size?: number }) {
   return (
-    <View style={styles.row} accessibilityLabel="$hawn Intelligent AI Payments">
+    <View style={styles.row} accessibilityLabel="$hawn Smart Payments">
       <Svg width={size} height={size} viewBox="0 0 64 64">
         <Defs>
           <LinearGradient id="mBg" x1="0" y1="0" x2="64" y2="64">
@@ -26,7 +26,7 @@ export function ShawnLogo({ size = 40 }: { size?: number }) {
         <Text style={styles.wordmark}>
           <Text style={styles.dollar}>$</Text>hawn
         </Text>
-        <Text style={styles.subtitle}>AI PAYMENTS</Text>
+        <Text style={styles.subtitle}>SMART PAYMENTS</Text>
       </View>
     </View>
   );
