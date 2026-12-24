@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useRef, useState } from "react";
-import { Building2, CheckCircle2, Download, Eye, EyeOff, GraduationCap, Mic, MicOff, Send, ShieldCheck, Volume2, XCircle, Zap } from "lucide-react";
+import { Building2, CheckCircle2, Download, Eye, EyeOff, Globe, GraduationCap, Mic, MicOff, Send, ShieldCheck, Volume2, XCircle, Zap } from "lucide-react";
 import { apiFetch, API_BASE, encodeFloat32ToWavBlob } from "@/lib/api";
 
 export interface PendingAuthSummary {
@@ -886,21 +886,20 @@ export function VoiceAssistantPanel({ token, catalog, onPaymentCompleted }: Voic
           <Volume2 className="h-5 w-5 text-emerald-400" />
           $hawn Assistant
         </h2>
-        <div className="flex flex-wrap items-center gap-1.5">
-          {LANGUAGE_OPTIONS.map(({ code, label }) => (
-            <button
-              key={code}
-              type="button"
-              onClick={() => handleLanguageChange(code)}
-              className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
-                language === code
-                  ? "bg-emerald-500 text-slate-950"
-                  : "bg-emerald-950 text-emerald-200 hover:bg-emerald-900"
-              }`}
-            >
-              {label}
-            </button>
-          ))}
+        <div className="flex items-center gap-2">
+          <Globe className="h-4 w-4 text-emerald-400" />
+          <select
+            aria-label="Select language"
+            value={language}
+            onChange={(e) => handleLanguageChange(e.target.value as LangCode)}
+            className="rounded-xl border border-emerald-700 bg-[#061311] px-3 py-1.5 text-xs font-semibold text-emerald-100 focus:border-emerald-400 focus:outline-none"
+          >
+            {LANGUAGE_OPTIONS.map(({ code, label }) => (
+              <option key={code} value={code} className="bg-[#061311] text-emerald-100">
+                {label}
+              </option>
+            ))}
+          </select>
         </div>
       </div>
 
