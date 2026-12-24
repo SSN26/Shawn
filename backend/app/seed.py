@@ -243,6 +243,23 @@ def seed_sandbox_data(db: Session) -> dict:
     """Seed clearly-labelled sandbox institutions, providers, fee rules, and demo accounts."""
     existing_citizen = db.execute(select(User).where(User.email == "tendai.moyo@shawn.local")).scalar_one_or_none()
     if existing_citizen:
+        # Backfill usernames on pre-existing seeded accounts if missing
+        default_usernames = {
+            "tendai.moyo@shawn.local": "tendai.moyo",
+            "bursar@stgeorges.shawn.local": "bursar",
+            "billing@hararecouncil.shawn.local": "billing",
+            "finance@techserve.shawn.local": "finance",
+            "hq.admin@shawn.local": "hq.admin",
+            "hq.checker@shawn.local": "hq.checker",
+        }
+        updated_user = False
+        for u_email, u_handle in default_usernames.items():
+            u_row = db.execute(select(User).where(User.email == u_email)).scalar_one_or_none()
+            if u_row and not u_row.username:
+                u_row.username = u_handle
+                updated_user = True
+        if updated_user:
+            db.commit()
         _ensure_directory_catalog(db, existing_citizen)
         return {"seeded": False, "message": "Sandbox data synced with biller catalog."}
 
@@ -251,6 +268,7 @@ def seed_sandbox_data(db: Session) -> dict:
     # 1. Users (Citizen, School Admin, Council Admin, Business Admin, HQ Maker, HQ Checker)
     citizen = User(
         email="tendai.moyo@shawn.local",
+        username="tendai.moyo",
         phone_number="+263771234567",
         password_hash=hash_secret("ShawnCitizen2026!"),
         pin_hash=hash_secret("1234"),
@@ -261,6 +279,7 @@ def seed_sandbox_data(db: Session) -> dict:
     )
     school_admin = User(
         email="bursar@stgeorges.shawn.local",
+        username="bursar",
         phone_number="+263772000001",
         password_hash=hash_secret("ShawnSchool2026!"),
         pin_hash=hash_secret("1111"),
@@ -269,6 +288,7 @@ def seed_sandbox_data(db: Session) -> dict:
     )
     council_admin = User(
         email="billing@hararecouncil.shawn.local",
+        username="billing",
         phone_number="+263772000002",
         password_hash=hash_secret("ShawnCouncil2026!"),
         pin_hash=hash_secret("2222"),
@@ -277,6 +297,7 @@ def seed_sandbox_data(db: Session) -> dict:
     )
     biz_admin = User(
         email="finance@techserve.shawn.local",
+        username="finance",
         phone_number="+263772000003",
         password_hash=hash_secret("ShawnBusiness2026!"),
         pin_hash=hash_secret("3333"),
@@ -285,6 +306,7 @@ def seed_sandbox_data(db: Session) -> dict:
     )
     hq_maker = User(
         email="hq.admin@shawn.local",
+        username="hq.admin",
         phone_number="+263772000010",
         password_hash=hash_secret("ShawnHQAdmin2026!"),
         pin_hash=hash_secret("9999"),
@@ -293,6 +315,7 @@ def seed_sandbox_data(db: Session) -> dict:
     )
     hq_checker = User(
         email="hq.checker@shawn.local",
+        username="hq.checker",
         phone_number="+263772000011",
         password_hash=hash_secret("ShawnHQChecker2026!"),
         pin_hash=hash_secret("8888"),

@@ -73,19 +73,28 @@ _LOCAL_NUMBER_PHRASES: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"\bmakumi\s+mashanu\b", re.IGNORECASE), "50"),
     (re.compile(r"\bamashumi\s+amahlanu\b", re.IGNORECASE), "50"),
     (re.compile(r"\b(?:gumi|itshumi)\b", re.IGNORECASE), "10"),
+    # Swahili / French / Portuguese / German common monetary numbers
+    (re.compile(r"\b(?:ishirini|vingt|vinte|zwanzig)\b", re.IGNORECASE), "20"),
+    (re.compile(r"\b(?:thelathini|trente|trinta|dreissig|dreißig)\b", re.IGNORECASE), "30"),
+    (re.compile(r"\b(?:arobaini|quarante|quarenta|vierzig)\b", re.IGNORECASE), "40"),
+    (re.compile(r"\b(?:hamsini|cinquante|cinquenta|fünfzig|fuenfzig)\b", re.IGNORECASE), "50"),
+    (re.compile(r"\b(?:mia\s+mbili|deux\s+cents?|duzentos|zweihundert)\b", re.IGNORECASE), "200"),
+    (re.compile(r"\b(?:mia\s+moja|mia|cent|cem|einhundert|hundert)\b", re.IGNORECASE), "100"),
 ]
 
 _AFFIRMATIVES = {
     "yes", "yeah", "yep", "confirm", "confirmed", "proceed", "go ahead",
     "approve", "pay it", "do it", "okay", "ok", "please", "sure",
     "ehe", "hongu", "yebo", "qhubeka",
+    "ndiyo", "sawa", "oui", "confirmer", "sim", "confirmar", "ja", "bestätigen", "bestaetigen",
 }
 _NEGATIVES = {
     "no", "nope", "cancel", "cancel it", "stop", "abort", "never mind",
     "nevermind", "thanks", "thank you", "aiwa", "kwete", "hatidi", "cha", "hayi", "yekela",
+    "hapana", "ghairi", "non", "annuler", "não", "nao", "cancelar", "nein", "abbrechen", "stornieren",
 }
-_AFFIRM_PREFIXES = ("yes", "yeah", "yep", "ok", "okay", "confirm", "proceed", "ehe", "hongu", "yebo")
-_NEG_PREFIXES = ("no", "nope", "cancel", "stop", "abort", "aiwa", "kwete", "hatidi", "cha", "hayi", "yekela")
+_AFFIRM_PREFIXES = ("yes", "yeah", "yep", "ok", "okay", "confirm", "proceed", "ehe", "hongu", "yebo", "ndiyo", "oui", "sim", "ja")
+_NEG_PREFIXES = ("no", "nope", "cancel", "stop", "abort", "aiwa", "kwete", "hatidi", "cha", "hayi", "yekela", "hapana", "ghairi", "non", "annuler", "não", "nao", "nein", "abbrechen")
 
 
 def _parse_number_words(tokens: list[str], start: int) -> tuple[int, int] | None:

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useRef, useState } from "react";
-import { Building2, CheckCircle2, Download, GraduationCap, Mic, MicOff, Send, ShieldCheck, Volume2, XCircle, Zap } from "lucide-react";
+import { Building2, CheckCircle2, Download, Eye, EyeOff, GraduationCap, Mic, MicOff, Send, ShieldCheck, Volume2, XCircle, Zap } from "lucide-react";
 import { apiFetch, API_BASE, encodeFloat32ToWavBlob } from "@/lib/api";
 
 export interface PendingAuthSummary {
@@ -45,8 +45,28 @@ interface VoiceAssistantPanelProps {
   onPaymentCompleted: () => void;
 }
 
-type LangCode = "en" | "sn" | "nd";
+type LangCode = "en" | "sn" | "nd" | "sw" | "fr" | "pt" | "de";
 type GuidedFlowType = "council" | "school" | "zesa" | null;
+
+const LANGUAGE_OPTIONS: Array<{ code: LangCode; label: string; speechLocale: string }> = [
+  { code: "en", label: "English", speechLocale: "en-US" },
+  { code: "sn", label: "ChiShona", speechLocale: "en-ZA" },
+  { code: "nd", label: "isiNdebele", speechLocale: "en-ZA" },
+  { code: "sw", label: "Kiswahili", speechLocale: "sw-KE" },
+  { code: "fr", label: "Français", speechLocale: "fr-FR" },
+  { code: "pt", label: "Português", speechLocale: "pt-PT" },
+  { code: "de", label: "Deutsch", speechLocale: "de-DE" },
+];
+
+const SPEECH_LOCALE_BY_LANG: Record<LangCode, string> = {
+  en: "en-US",
+  sn: "en-ZA",
+  nd: "en-ZA",
+  sw: "sw-KE",
+  fr: "fr-FR",
+  pt: "pt-PT",
+  de: "de-DE",
+};
 
 const UI_COPY: Record<
   LangCode,
@@ -95,7 +115,7 @@ const UI_COPY: Record<
     amount: "Amount",
     fee: "Fee",
     total: "Total Payable",
-    pinPlaceholder: "Enter Payment PIN",
+    pinPlaceholder: "Enter PIN",
     mfaPlaceholder: "MFA Code (if enabled)",
     authorizeBtn: "Authorize & Pay",
     cancel: "Cancel",
@@ -178,6 +198,134 @@ const UI_COPY: Record<
     preparedTemplate: "Ukubhadala {ref} kwe-{inst} ({acct}) sekulungile: {amt} {ccy} + Imali yesevisi {fee} = {tot} {ccy}. Faka i-PIN yakho ngezansi ukuze uvume.",
     pdfBtn: "Landa Irisithi ye-PDF",
   },
+  sw: {
+    welcome:
+      "Habari! Mimi ni $hawn. Chagua Lipa Baraza, Lipa Ada ya Shule, au Nunua / Lipa ZESA hapa chini, au zungumza/andika agizo lolote la malipo.",
+    micIdle: "Bonyeza kuzungumza na $hawn kwa Kiswahili",
+    micListening: "Ninasikiliza... Bonyeza tena kutuma",
+    placeholder: "Andika ombi lako (k.m. Lipa NUST $200, Lipa baraza la Harare $50, Nunua ZESA $20)...",
+    send: "Tuma",
+    authTitle: "Idhini ya PIN Inahitajika Ili Kulipa",
+    institution: "Taasisi",
+    account: "Akaunti",
+    amount: "Kiasi",
+    fee: "Ada",
+    total: "Jumla",
+    pinPlaceholder: "Weka PIN ya Malipo",
+    mfaPlaceholder: "Nambari ya MFA (ikiwa imewashwa)",
+    authorizeBtn: "Idhinisha & Lipa",
+    cancel: "Ghairi",
+    payCouncilBtn: "Lipa Baraza",
+    paySchoolBtn: "Lipa Ada ya Shule",
+    buyZesaBtn: "Nunua / Lipa ZESA",
+    councilHeading: "Lipa Baraza — Chagua Baraza & Thibitisha Akaunti",
+    schoolHeading: "Lipa Ada ya Shule — Chagua Shule & Thibitisha Mwanafunzi",
+    zesaHeading: "Nunua / Lipa ZESA — Thibitisha Mita & Pata Tokeni",
+    councilAcctLabel: "Nambari ya Akaunti ya Baraza",
+    studentNumLabel: "Nambari ya Mwanafunzi",
+    zesaMeterLabel: "Nambari ya Mita ya ZESA (k.m. 14253647586)",
+    validateBtn: "Thibitisha",
+    proceedBtn: "Endelea Kulipa",
+    closeBtn: "Funga",
+    preparedTemplate: "Malipo {ref} kwa {inst} ({acct}) yako tayari: {amt} {ccy} + Ada {fee} = {tot} {ccy}. Weka PIN yako hapa chini kuidhinisha.",
+    pdfBtn: "Pakua Risiti ya PDF",
+  },
+  fr: {
+    welcome:
+      "Bonjour ! Je suis $hawn. Choisissez Payer la Mairie, Payer Frais Scolaires, ou Acheter / Payer ZESA ci-dessous, ou parlez/tapez toute instruction de paiement.",
+    micIdle: "Appuyez pour parler en français à $hawn",
+    micListening: "À l'écoute... Appuyez à nouveau pour envoyer",
+    placeholder: "Tapez une commande (ex. Payer NUST 200 $, Payer mairie Harare 50 $, Acheter ZESA 20 $)...",
+    send: "Envoyer",
+    authTitle: "Autorisation par code PIN requise",
+    institution: "Institution",
+    account: "Compte",
+    amount: "Montant",
+    fee: "Frais",
+    total: "Total à payer",
+    pinPlaceholder: "Saisir le code PIN",
+    mfaPlaceholder: "Code MFA (si activé)",
+    authorizeBtn: "Autoriser & Payer",
+    cancel: "Annuler",
+    payCouncilBtn: "Payer la Mairie",
+    paySchoolBtn: "Payer Frais Scolaires",
+    buyZesaBtn: "Acheter / Payer ZESA",
+    councilHeading: "Payer la Mairie — Choisir & Valider le Compte",
+    schoolHeading: "Payer Frais Scolaires — Choisir l'École & Valider l'Élève",
+    zesaHeading: "Acheter / Payer ZESA — Valider le Compteur & Jeton",
+    councilAcctLabel: "Numéro de compte municipal",
+    studentNumLabel: "Numéro d'étudiant",
+    zesaMeterLabel: "Numéro de compteur ZESA (ex. 14253647586)",
+    validateBtn: "Valider",
+    proceedBtn: "Continuer le paiement",
+    closeBtn: "Fermer",
+    preparedTemplate: "Paiement {ref} pour {inst} ({acct}) prêt : {amt} {ccy} + Frais {fee} = {tot} {ccy}. Saisissez votre PIN ci-dessous pour autoriser.",
+    pdfBtn: "Télécharger le reçu PDF",
+  },
+  pt: {
+    welcome:
+      "Olá! Eu sou o $hawn. Escolha Pagar Município, Pagar Propinas ou Comprar / Pagar ZESA abaixo, ou fale/escreva qualquer instrução de pagamento.",
+    micIdle: "Toque para falar em português com o $hawn",
+    micListening: "A ouvir... Toque novamente para enviar",
+    placeholder: "Escreva um pedido (ex. Pagar NUST $200, Pagar município Harare $50, Comprar ZESA $20)...",
+    send: "Enviar",
+    authTitle: "Autorização Explícita por PIN Necessária",
+    institution: "Instituição",
+    account: "Conta",
+    amount: "Valor",
+    fee: "Taxa",
+    total: "Total a Pagar",
+    pinPlaceholder: "Introduza o PIN de Pagamento",
+    mfaPlaceholder: "Código MFA (se ativo)",
+    authorizeBtn: "Autorizar & Pagar",
+    cancel: "Cancelar",
+    payCouncilBtn: "Pagar Município",
+    paySchoolBtn: "Pagar Propinas",
+    buyZesaBtn: "Comprar / Pagar ZESA",
+    councilHeading: "Pagar Município — Selecionar & Validar Conta",
+    schoolHeading: "Pagar Propinas — Selecionar Escola & Validar Aluno",
+    zesaHeading: "Comprar / Pagar ZESA — Validar Contador & Gerar Token",
+    councilAcctLabel: "Número da Conta Municipal",
+    studentNumLabel: "Número de Estudante",
+    zesaMeterLabel: "Número do Contador ZESA (ex. 14253647586)",
+    validateBtn: "Validar",
+    proceedBtn: "Prosseguir para Pagar",
+    closeBtn: "Fechar",
+    preparedTemplate: "Pagamento {ref} para {inst} ({acct}) preparado: {amt} {ccy} + Taxa {fee} = {tot} {ccy}. Introduza o seu PIN abaixo para autorizar.",
+    pdfBtn: "Baixar Recibo em PDF",
+  },
+  de: {
+    welcome:
+      "Hallo! Ich bin $hawn. Wählen Sie unten Gemeinde bezahlen, Schulgebühren bezahlen oder ZESA kaufen / bezahlen, oder sprechen/tippen Sie eine Zahlungsanweisung.",
+    micIdle: "Tippen Sie, um auf Deutsch mit $hawn zu sprechen",
+    micListening: "Ich höre zu... Zum Senden erneut tippen",
+    placeholder: "Befehl eingeben (z. B. NUST $200 bezahlen, Harare Gemeinde $50, ZESA $20 kaufen)...",
+    send: "Senden",
+    authTitle: "Explizite PIN-Autorisierung erforderlich",
+    institution: "Institution",
+    account: "Konto",
+    amount: "Betrag",
+    fee: "Gebühr",
+    total: "Gesamtbetrag",
+    pinPlaceholder: "Zahlungs-PIN eingeben",
+    mfaPlaceholder: "MFA-Code (falls aktiviert)",
+    authorizeBtn: "Autorisieren & Bezahlen",
+    cancel: "Abbrechen",
+    payCouncilBtn: "Gemeinde bezahlen",
+    paySchoolBtn: "Schulgebühren bezahlen",
+    buyZesaBtn: "ZESA kaufen / bezahlen",
+    councilHeading: "Gemeinde bezahlen — Auswählen & Konto prüfen",
+    schoolHeading: "Schulgebühren — Schule wählen & Schülernummer prüfen",
+    zesaHeading: "ZESA kaufen / bezahlen — Zähler prüfen & Token abrufen",
+    councilAcctLabel: "Gemeindekontonummer",
+    studentNumLabel: "Schülernummer",
+    zesaMeterLabel: "ZESA Zählernummer (z. B. 14253647586)",
+    validateBtn: "Prüfen",
+    proceedBtn: "Weiter zur Zahlung",
+    closeBtn: "Schließen",
+    preparedTemplate: "Zahlung {ref} für {inst} ({acct}) vorbereitet: {amt} {ccy} + Gebühr {fee} = {tot} {ccy}. Geben Sie unten Ihre PIN zur Freigabe ein.",
+    pdfBtn: "PDF-Quittung herunterladen",
+  },
 };
 
 export async function downloadPdfReceipt(token: string, receiptId: string, receiptNumber: string) {
@@ -209,6 +357,7 @@ export function VoiceAssistantPanel({ token, catalog, onPaymentCompleted }: Voic
   const [voiceOutputEnabled, setVoiceOutputEnabled] = useState(true);
   const [pendingAuth, setPendingAuth] = useState<PendingAuthSummary | null>(null);
   const [pin, setPin] = useState("");
+  const [showAuthPin, setShowAuthPin] = useState(false);
   const [mfaCode, setMfaCode] = useState("");
   const [authError, setAuthError] = useState<string | null>(null);
 
@@ -372,17 +521,18 @@ export function VoiceAssistantPanel({ token, catalog, onPaymentCompleted }: Voic
     }
   };
 
-  const speakResponse = (fallbackText?: string, b64?: string, ttsBackend?: string) => {
+  const speakResponse = (fallbackText?: string, b64?: string, ttsBackend?: string, responseLang?: string) => {
     if (!voiceOutputEnabled) return;
     stopSpeechPlayback();
-    const isRealServerSpeech = ttsBackend === "windows_sapi_tts" || ttsBackend === "piper_tts";
+    const activeLang = (responseLang && responseLang in UI_COPY ? responseLang : language) as LangCode;
+    const isRealServerSpeech = (ttsBackend === "windows_sapi_tts" || ttsBackend === "piper_tts") && activeLang === "en";
     if (b64 && isRealServerSpeech) {
       const audio = new Audio(`data:audio/wav;base64,${b64}`);
       activeAudioRef.current = audio;
       audio.play().catch(() => {
         if (fallbackText && typeof window !== "undefined" && "speechSynthesis" in window) {
           const utt = new SpeechSynthesisUtterance(fallbackText);
-          utt.lang = language === "en" ? "en-US" : "en-ZA";
+          utt.lang = SPEECH_LOCALE_BY_LANG[activeLang];
           window.speechSynthesis.speak(utt);
         }
       });
@@ -390,7 +540,7 @@ export function VoiceAssistantPanel({ token, catalog, onPaymentCompleted }: Voic
     }
     if (fallbackText && typeof window !== "undefined" && "speechSynthesis" in window) {
       const utt = new SpeechSynthesisUtterance(fallbackText);
-      utt.lang = language === "en" ? "en-US" : "en-ZA";
+      utt.lang = SPEECH_LOCALE_BY_LANG[activeLang];
       window.speechSynthesis.speak(utt);
     }
   };
@@ -421,8 +571,8 @@ export function VoiceAssistantPanel({ token, catalog, onPaymentCompleted }: Voic
         }),
       });
       setConversationId(res.conversation_id);
-      if (res.language === "en" || res.language === "sn" || res.language === "nd") {
-        setLanguage(res.language);
+      if (res.language && res.language in UI_COPY) {
+        setLanguage(res.language as LangCode);
       }
       setTurns((prev) => [
         ...prev,
@@ -441,7 +591,7 @@ export function VoiceAssistantPanel({ token, catalog, onPaymentCompleted }: Voic
         setPendingAuth(null);
         setPin("");
       }
-      speakResponse(res.reply);
+      speakResponse(res.reply, undefined, undefined, res.language);
     } catch (err) {
       setTurns((prev) => [
         ...prev,
@@ -470,6 +620,9 @@ export function VoiceAssistantPanel({ token, catalog, onPaymentCompleted }: Voic
         const AudioCtx =
           window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
         const ctx = new AudioCtx();
+        if (ctx.state === "suspended") {
+          await ctx.resume();
+        }
         audioCtxRef.current = ctx;
         captureSampleRateRef.current = ctx.sampleRate || 16000;
         const source = ctx.createMediaStreamSource(stream);
@@ -504,7 +657,7 @@ export function VoiceAssistantPanel({ token, catalog, onPaymentCompleted }: Voic
           const rec = new SpeechRec();
           // Use Southern African English (en-ZA) for sn/nd so browser WebSpeech stays active instead of failing language-not-supported,
           // while Shawn's backend multilingual NLU classifies English, ChiShona, and isiNdebele cleanly.
-          rec.lang = language === "en" ? "en-US" : "en-ZA";
+          rec.lang = SPEECH_LOCALE_BY_LANG[language] || "en-US";
           rec.continuous = true;
           rec.interimResults = true;
           rec.onresult = (event) => {
@@ -627,7 +780,7 @@ export function VoiceAssistantPanel({ token, catalog, onPaymentCompleted }: Voic
         setPendingAuth(null);
         setPin("");
       }
-      speakResponse(res.reply, res.tts_audio_base64, res.tts_backend);
+      speakResponse(res.reply, res.tts_audio_base64, res.tts_backend, res.language);
     } catch (err) {
       setLiveTranscript("");
       setTurns((prev) => [
@@ -666,6 +819,14 @@ export function VoiceAssistantPanel({ token, catalog, onPaymentCompleted }: Voic
             ? `Kubhadhara kwabudirira! Reference: ${res.transaction_reference}. Risiti: ${rcpNum}.${tokenPart}`
             : language === "nd"
             ? `Ukubhadala kuphumelele! I-Reference: ${res.transaction_reference}. Irisithi: ${rcpNum}.${tokenPart}`
+            : language === "sw"
+            ? `Malipo yamethibitishwa! Kumbukumbu: ${res.transaction_reference}. Risiti: ${rcpNum}.${tokenPart}`
+            : language === "fr"
+            ? `Paiement confirmé ! Référence : ${res.transaction_reference}. Reçu : ${rcpNum}.${tokenPart}`
+            : language === "pt"
+            ? `Pagamento confirmado! Referência: ${res.transaction_reference}. Recibo: ${rcpNum}.${tokenPart}`
+            : language === "de"
+            ? `Zahlung bestätigt! Referenz: ${res.transaction_reference}. Quittung: ${rcpNum}.${tokenPart}`
             : `Payment confirmed! Reference ${res.transaction_reference}. Receipt: ${rcpNum}.${tokenPart}`
           : `Payment status updated to ${res.status} (${res.transaction_reference}).`;
 
@@ -702,6 +863,14 @@ export function VoiceAssistantPanel({ token, catalog, onPaymentCompleted }: Voic
           ? `Chikumbiro chekubhadhara ${pendingAuth.transaction_reference} chakanzurwa.`
           : language === "nd"
           ? `Isicelo sokubhadala ${pendingAuth.transaction_reference} sesikhanseliwe.`
+          : language === "sw"
+          ? `Ombi la malipo ${pendingAuth.transaction_reference} limeghairiwa.`
+          : language === "fr"
+          ? `Demande de paiement ${pendingAuth.transaction_reference} annulée.`
+          : language === "pt"
+          ? `Pedido de pagamento ${pendingAuth.transaction_reference} cancelado.`
+          : language === "de"
+          ? `Zahlungsanfrage ${pendingAuth.transaction_reference} storniert.`
           : `Payment request ${pendingAuth.transaction_reference} cancelled.`;
       setTurns((prev) => [...prev, { role: "assistant", text: msg }]);
     } finally {
@@ -715,10 +884,10 @@ export function VoiceAssistantPanel({ token, catalog, onPaymentCompleted }: Voic
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-emerald-900/60 pb-4">
         <h2 className="text-lg font-bold text-white flex items-center gap-2">
           <Volume2 className="h-5 w-5 text-emerald-400" />
-          $hawn Voice &amp; Smart Payment Assistant
+          $hawn Assistant
         </h2>
-        <div className="flex items-center gap-2">
-          {(["en", "sn", "nd"] as const).map((code) => (
+        <div className="flex flex-wrap items-center gap-1.5">
+          {LANGUAGE_OPTIONS.map(({ code, label }) => (
             <button
               key={code}
               type="button"
@@ -729,7 +898,7 @@ export function VoiceAssistantPanel({ token, catalog, onPaymentCompleted }: Voic
                   : "bg-emerald-950 text-emerald-200 hover:bg-emerald-900"
               }`}
             >
-              {code === "en" ? "English" : code === "sn" ? "ChiShona" : "isiNdebele"}
+              {label}
             </button>
           ))}
         </div>
@@ -1007,16 +1176,26 @@ export function VoiceAssistantPanel({ token, catalog, onPaymentCompleted }: Voic
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <input
-              type="password"
-              inputMode="numeric"
-              required
-              maxLength={6}
-              placeholder={copy.pinPlaceholder}
-              value={pin}
-              onChange={(e) => setPin(e.target.value)}
-              className="rounded-lg border border-amber-500/50 bg-[#061311] px-3 py-2 text-sm text-white placeholder-slate-400"
-            />
+            <div className="relative">
+              <input
+                type={showAuthPin ? "text" : "password"}
+                inputMode="numeric"
+                required
+                maxLength={6}
+                placeholder={copy.pinPlaceholder}
+                value={pin}
+                onChange={(e) => setPin(e.target.value)}
+                className="rounded-lg border border-amber-500/50 bg-[#061311] px-3 py-2 pr-9 text-sm text-white placeholder-slate-400"
+              />
+              <button
+                type="button"
+                onClick={() => setShowAuthPin((v) => !v)}
+                aria-label={showAuthPin ? "Hide PIN" : "View PIN"}
+                className="absolute inset-y-0 right-0 flex items-center px-2.5 text-slate-400 hover:text-amber-300"
+              >
+                {showAuthPin ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </div>
             <input
               type="text"
               maxLength={6}

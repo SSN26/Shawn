@@ -3,13 +3,15 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
+import secrets
+from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.deps import enforce_rate_limit, get_current_user
+from app.core.config import get_settings
 from app.core.database import get_db
 from app.core.security import (
     create_access_token,
@@ -43,6 +45,7 @@ def _serialize_user(user: User) -> dict:
     return {
         "id": user.id,
         "email": user.email,
+        "username": user.username,
         "phone_number": user.phone_number,
         "role": user.role,
         "preferred_language": user.preferred_language,
@@ -56,16 +59,35 @@ def _serialize_user(user: User) -> dict:
 
 @router.post("/register", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
 def register(payload: RegisterRequest, db: Session = Depends(get_db)) -> TokenResponse:
+    norm_email = payload.email.strip().lower()
+    raw_username = payload.username.strip().lower() if payload.username else None
+    if raw_username:
+        resolved_username = raw_username
+    else:
+        base_handle = "".join(ch for ch in norm_email.split("@")[0] if ch.isalnum() or ch in "._-")[:48] or "user"
+        resolved_username = base_handle
+        suffix = 1
+        while db.execute(select(User).where(User.username == resolved_username)).scalar_one_or_none():
+            suffix += 1
+            resolved_username = f"{base_handle[:42]}{suffix}"
+
     exists = db.execute(
-        select(User).where((User.email == payload.email.lower()) | (User.phone_number == payload.phone_number))
+        select(User).where(
+            (User.email == norm_email)
+            | (User.phone_number == payload.phone_number)
+            | (User.username == resolved_username)
+        )
     ).scalar_one_or_none()
     if exists:
-        raise HTTPException(status_code=409, detail="Email or phone number is already registered.")
+        raise HTTPException(status_code=409, detail="Username, email, or phone number is already registered.")
+
+    raw_password = payload.password or secrets.token_urlsafe(24)
 
     user = User(
-        email=payload.email.lower(),
-        phone_number=payload.phone_number,
-        password_hash=hash_secret(payload.password),
+        email=norm_email,
+        username=resolved_username,
+        phone_number=payload.phone_number.strip(),
+        password_hash=hash_secret(raw_password),
         pin_hash=hash_secret(payload.pin),
         role=UserRole.CITIZEN.value,
         is_verified=True,
@@ -109,11 +131,67 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)) -> TokenRe
     )
 
 
+def _phone_candidates(raw_id: str) -> list[str]:
+    compact = "".join(ch for ch in raw_id if ch.isdigit() or ch == "+")
+    candidates = [raw_id.strip()]
+    if compact:
+        candidates.append(compact)
+        if compact.startswith("0") and len(compact) >= 9:
+            candidates.append(f"+263{compact[1:]}")
+        elif compact.startswith("263") and not compact.startswith("+"):
+            candidates.append(f"+{compact}")
+        elif compact.startswith("+263"):
+            candidates.append(f"0{compact[4:]}")
+    return list(dict.fromkeys(candidates))
+
+
 @router.post("/login", response_model=TokenResponse)
 def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)) -> TokenResponse:
-    user = db.execute(select(User).where(User.email == payload.email.lower())).scalar_one_or_none()
-    if not user or not verify_secret(payload.password, user.password_hash):
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid email or password.")
+    raw_id = (payload.identifier or payload.username or payload.phone_number or payload.email or "").strip()
+    login_key = raw_id.lower()
+    phone_keys = _phone_candidates(raw_id)
+    user = db.execute(
+        select(User).where(
+            (User.email == login_key) | (User.username == login_key) | (User.phone_number.in_(phone_keys))
+        )
+    ).scalar_one_or_none()
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid username, phone number, email, or PIN/password.",
+        )
+
+    now = datetime.now(timezone.utc)
+    if payload.pin:
+        if user.pin_locked_until:
+            locked = (
+                user.pin_locked_until
+                if user.pin_locked_until.tzinfo
+                else user.pin_locked_until.replace(tzinfo=timezone.utc)
+            )
+            if locked > now:
+                raise HTTPException(
+                    status_code=status.HTTP_423_LOCKED,
+                    detail="Account PIN is temporarily locked due to failed attempts. Try again later.",
+                )
+        if not user.pin_hash or not verify_secret(payload.pin, user.pin_hash):
+            settings = get_settings()
+            user.pin_failed_attempts += 1
+            if user.pin_failed_attempts >= settings.pin_max_failed_attempts:
+                user.pin_locked_until = now + timedelta(minutes=settings.pin_lockout_minutes)
+            db.commit()
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid username, phone number, email, or PIN.",
+            )
+        user.pin_failed_attempts = 0
+        user.pin_locked_until = None
+    elif not payload.password or not verify_secret(payload.password, user.password_hash):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid username, phone number, email, or password.",
+        )
+
     if not user.is_active:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Account is suspended.")
 
@@ -256,7 +334,7 @@ def update_consent(
     current_user.consent_ai_training = payload.consent_ai_training
     if payload.consent_marketing is not None:
         current_user.consent_marketing = payload.consent_marketing
-    if payload.preferred_language in ("en", "sn", "nd"):
+    if payload.preferred_language in ("en", "sn", "nd", "sw", "fr", "pt", "de"):
         current_user.preferred_language = payload.preferred_language
     db.add(
         AuditLog(

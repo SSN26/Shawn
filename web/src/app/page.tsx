@@ -7,6 +7,8 @@ import {
   CheckCircle2,
   CreditCard,
   Download,
+  Eye,
+  EyeOff,
   FileText,
   GraduationCap,
   HeartPulse,
@@ -23,6 +25,7 @@ import { downloadPdfReceipt, VoiceAssistantPanel } from "@/components/VoiceAssis
 interface UserInfo {
   id: string;
   email: string;
+  username?: string | null;
   phone_number: string;
   role: string;
   first_name: string;
@@ -103,12 +106,18 @@ export default function CitizenDashboardPage() {
   const [token, setToken] = useState<string>("");
   const [user, setUser] = useState<UserInfo | null>(null);
   const [authMode, setAuthMode] = useState<"login" | "register">("login");
-  const [email, setEmail] = useState("tendai.moyo@shawn.local");
-  const [password, setPassword] = useState("ShawnCitizen2026!");
-  const [phone, setPhone] = useState("+263771234567");
+  const [loginIdentifier, setLoginIdentifier] = useState("");
+  const [loginPin, setLoginPin] = useState("");
+  const [showLoginPin, setShowLoginPin] = useState(false);
+  const [email, setEmail] = useState("");
+  const [regUsername, setRegUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [phone, setPhone] = useState("");
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
-  const [regPin, setRegPin] = useState("1234");
+  const [regPin, setRegPin] = useState("");
+  const [showRegPin, setShowRegPin] = useState(false);
+  const [showPayPin, setShowPayPin] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
 
   const [bills, setBills] = useState<Bill[]>([]);
@@ -177,9 +186,10 @@ export default function CitizenDashboardPage() {
       const endpoint = authMode === "login" ? "/api/v1/auth/login" : "/api/v1/auth/register";
       const body =
         authMode === "login"
-          ? { email, password, platform: "web" }
+          ? { identifier: loginIdentifier, pin: loginPin, platform: "web" }
           : {
               email,
+              username: regUsername.trim() || undefined,
               password,
               phone_number: phone,
               first_name: firstName,
@@ -366,39 +376,89 @@ export default function CitizenDashboardPage() {
               </div>
               <input
                 required
+                placeholder="Username (e.g. tendai.moyo)"
+                value={regUsername}
+                onChange={(e) => setRegUsername(e.target.value)}
+                className="w-full rounded-xl border border-emerald-800 bg-[#061311] px-3 py-2.5 text-sm text-white"
+              />
+              <input
+                type="email"
+                required
+                placeholder="Email address"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="w-full rounded-xl border border-emerald-800 bg-[#061311] px-3 py-2.5 text-sm text-white"
+              />
+              <input
+                required
                 placeholder="Phone (+263...)"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 className="w-full rounded-xl border border-emerald-800 bg-[#061311] px-3 py-2.5 text-sm text-white"
               />
+              <input
+                type="password"
+                required
+                placeholder="Password (min 8 characters)"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="w-full rounded-xl border border-emerald-800 bg-[#061311] px-3 py-2.5 text-sm text-white"
+              />
             </>
           )}
-          <input
-            type="email"
-            required
-            placeholder="Email address"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="w-full rounded-xl border border-emerald-800 bg-[#061311] px-3 py-2.5 text-sm text-white"
-          />
-          <input
-            type="password"
-            required
-            placeholder="Password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className="w-full rounded-xl border border-emerald-800 bg-[#061311] px-3 py-2.5 text-sm text-white"
-          />
+          {authMode === "login" && (
+            <>
+              <input
+                type="text"
+                required
+                placeholder="Username or phone number"
+                value={loginIdentifier}
+                onChange={(e) => setLoginIdentifier(e.target.value)}
+                className="w-full rounded-xl border border-emerald-800 bg-[#061311] px-3 py-2.5 text-sm text-white"
+              />
+              <div className="relative">
+                <input
+                  type={showLoginPin ? "text" : "password"}
+                  inputMode="numeric"
+                  required
+                  maxLength={6}
+                  placeholder="Enter PIN (4-6 digits)"
+                  value={loginPin}
+                  onChange={(e) => setLoginPin(e.target.value)}
+                  className="w-full rounded-xl border border-emerald-800 bg-[#061311] px-3 py-2.5 pr-10 text-sm text-white"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowLoginPin((v) => !v)}
+                  aria-label={showLoginPin ? "Hide PIN" : "View PIN"}
+                  className="absolute inset-y-0 right-0 flex items-center px-3 text-slate-400 hover:text-emerald-300"
+                >
+                  {showLoginPin ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+            </>
+          )}
           {authMode === "register" && (
-            <input
-              type="password"
-              required
-              maxLength={6}
-              placeholder="Payment PIN (4-6 digits)"
-              value={regPin}
-              onChange={(e) => setRegPin(e.target.value)}
-              className="w-full rounded-xl border border-emerald-800 bg-[#061311] px-3 py-2.5 text-sm text-white"
-            />
+            <div className="relative">
+              <input
+                type={showRegPin ? "text" : "password"}
+                inputMode="numeric"
+                required
+                maxLength={6}
+                placeholder="PIN (4-6 digits)"
+                value={regPin}
+                onChange={(e) => setRegPin(e.target.value)}
+                className="w-full rounded-xl border border-emerald-800 bg-[#061311] px-3 py-2.5 pr-10 text-sm text-white"
+              />
+              <button
+                type="button"
+                onClick={() => setShowRegPin((v) => !v)}
+                aria-label={showRegPin ? "Hide PIN" : "View PIN"}
+                className="absolute inset-y-0 right-0 flex items-center px-3 text-slate-400 hover:text-emerald-300"
+              >
+                {showRegPin ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </div>
           )}
           {authError && <p className="text-xs text-rose-400">{authError}</p>}
           <button
@@ -408,10 +468,6 @@ export default function CitizenDashboardPage() {
             {authMode === "login" ? "Sign In to $hawn" : "Register $hawn Account"}
           </button>
         </form>
-        <div className="mt-4 rounded-xl bg-[#061311] p-3 text-xs text-slate-400">
-          Sandbox Demo Citizen: <span className="text-emerald-300">tendai.moyo@shawn.local</span> • Pass:{" "}
-          <span className="text-emerald-300">ShawnCitizen2026!</span> • PIN: <span className="text-amber-300">1234</span>
-        </div>
       </div>
     );
   }
@@ -424,9 +480,7 @@ export default function CitizenDashboardPage() {
           <h1 className="text-2xl font-bold text-white">
             Welcome, {user.first_name} {user.last_name}
           </h1>
-          <p className="text-xs text-slate-400">
-            {user.email} • {user.phone_number} • Role: {user.role}
-          </p>
+          <p className="text-xs text-slate-400">{user.phone_number}</p>
         </div>
         <div className="flex flex-wrap items-center gap-4">
           <button
@@ -657,15 +711,26 @@ export default function CitizenDashboardPage() {
                 </strong>
               </div>
               <div className="flex gap-3">
-                <input
-                  type="password"
-                  required
-                  maxLength={6}
-                  placeholder="Enter Payment PIN"
-                  value={payPin}
-                  onChange={(e) => setPayPin(e.target.value)}
-                  className="rounded-xl border border-amber-500/60 bg-[#061311] px-3 py-2 text-sm text-white"
-                />
+                <div className="relative">
+                  <input
+                    type={showPayPin ? "text" : "password"}
+                    inputMode="numeric"
+                    required
+                    maxLength={6}
+                    placeholder="Enter PIN"
+                    value={payPin}
+                    onChange={(e) => setPayPin(e.target.value)}
+                    className="rounded-xl border border-amber-500/60 bg-[#061311] px-3 py-2 pr-9 text-sm text-white"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPayPin((v) => !v)}
+                    aria-label={showPayPin ? "Hide PIN" : "View PIN"}
+                    className="absolute inset-y-0 right-0 flex items-center px-2.5 text-slate-400 hover:text-amber-300"
+                  >
+                    {showPayPin ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
                 <button
                   type="submit"
                   className="rounded-xl bg-amber-400 px-4 py-2 text-sm font-bold text-slate-950 hover:bg-amber-300"

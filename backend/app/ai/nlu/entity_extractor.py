@@ -40,6 +40,38 @@ NDEBELE_MARKERS = {
     "umthengisi", "kuphumelele", "isifikile", "ngitshela",
 }
 
+SWAHILI_MARKERS = {
+    "angalia", "salio", "ada", "shule", "mtoto", "watoto", "baraza", "jiji", "manispaa",
+    "kodi", "umeme", "maji", "lipa", "kulipa", "nunua", "kununua", "nikumbushe", "ukumbusho",
+    "vikumbusho", "risiti", "miamala", "historia", "malipo", "dola", "kiasi", "gani",
+    "orodhesha", "ghairi", "bima", "bili", "zote", "ninadaiwa", "mwezi", "ujao", "kesho",
+}
+
+FRENCH_MARKERS = {
+    "vérifier", "verifier", "solde", "frais", "scolaires", "scolarité", "enfant", "école", "ecole",
+    "conseil", "mairie", "municipalité", "municipalite", "taxes", "électricité", "electricite",
+    "eau", "facture", "factures", "payer", "acheter", "combien", "rappel", "rappels", "demain",
+    "mois", "prochain", "reçu", "recu", "transactions", "historique", "annuler", "assurance",
+    "impayées", "impayees", "jeton", "compteur", "montant", "statut", "lister", "afficher",
+}
+
+PORTUGUESE_MARKERS = {
+    "verificar", "saldo", "propinas", "escolares", "escola", "filho", "câmara", "camara",
+    "município", "municipio", "conselho", "taxas", "impostos", "eletricidade", "energia",
+    "água", "agua", "conta", "contas", "fatura", "faturas", "pagar", "comprar", "quanto",
+    "lembrete", "lembretes", "lembre", "amanhã", "amanha", "próximo", "proximo", "mês", "mes",
+    "recibo", "transações", "transacoes", "histórico", "historico", "cancelar", "seguro",
+    "pendentes", "contador", "valor", "listar", "mostrar", "dólares", "dolares",
+}
+
+GERMAN_MARKERS = {
+    "prüfen", "pruefen", "kontostand", "schulgebühren", "schulgebuehren", "schulgeld", "kind",
+    "schule", "stadtverwaltung", "gemeinde", "gemeindegebühren", "grundsteuer", "strom",
+    "wasser", "rechnung", "rechnungen", "bezahlen", "kaufen", "erinnere", "erinnerung",
+    "erinnerungen", "morgen", "monat", "quittung", "beleg", "transaktionen", "zahlungsverlauf",
+    "abbrechen", "stornieren", "versicherung", "zähler", "zaehler", "betrag", "auflisten", "anzeigen",
+}
+
 MUNICIPALITIES = [
     "Harare",
     "Bulawayo",
@@ -101,18 +133,26 @@ PAYMENT_METHOD_MAP = {
 
 
 def detect_language(text: str, default: str = "en") -> str:
-    """Identify English ('en'), Shona ('sn'), or Ndebele ('nd'), respecting default on neutral inputs."""
-    tokens = set(re.findall(r"[a-zA-Z']+", text.lower()))
-    sn_hits = len(tokens & SHONA_MARKERS)
-    nd_hits = len(tokens & NDEBELE_MARKERS)
-    en_hits = len(tokens & ENGLISH_MARKERS)
-    if sn_hits > nd_hits and sn_hits >= 1:
-        return "sn"
-    if nd_hits > sn_hits and nd_hits >= 1:
-        return "nd"
-    if en_hits >= 1:
-        return "en"
-    return default if default in ("en", "sn", "nd") else "en"
+    """Identify EN/SN/ND/SW/FR/PT/DE, respecting default on neutral inputs."""
+    tokens = set(re.findall(r"[a-zA-ZÀ-ÿ']+", text.lower()))
+    scores = {
+        "sn": len(tokens & SHONA_MARKERS),
+        "nd": len(tokens & NDEBELE_MARKERS),
+        "sw": len(tokens & SWAHILI_MARKERS),
+        "fr": len(tokens & FRENCH_MARKERS),
+        "pt": len(tokens & PORTUGUESE_MARKERS),
+        "de": len(tokens & GERMAN_MARKERS),
+        "en": len(tokens & ENGLISH_MARKERS),
+    }
+    best_lang, best_hits = max(scores.items(), key=lambda kv: kv[1])
+    if best_hits >= 1:
+        # Tie-break prefers non-English explicit marker hits or current default
+        if best_lang == "en":
+            for cand in ("sn", "nd", "sw", "fr", "pt", "de"):
+                if scores[cand] == best_hits:
+                    return cand
+        return best_lang
+    return default if default in ("en", "sn", "nd", "sw", "fr", "pt", "de") else "en"
 
 
 def extract_entities(
@@ -131,15 +171,15 @@ def extract_entities(
     elif re.search(r"\b(?:zar|rands?|marandi)\b", lowered):
         entities["currency"] = "ZAR"
     elif "$" in text or re.search(
-        r"\b(?:usd|us\$|dollars?|[eywn]?a?madhora|[wnya]?amadola)\b", lowered
+        r"\b(?:usd|us\$|dollars?|dola|dolares|dólares|[eywn]?a?madhora|[wnya]?amadola)\b", lowered
     ):
         entities["currency"] = "USD"
 
     # 2. Monetary amount extraction
     amount_patterns = [
         r"\$\s*(\d+(?:[.,]\d{1,2})?)",
-        r"(\d+(?:[.,]\d{1,2})?)\s*(?:usd|zig|zwg|zar|dollars?|[eywn]?a?madhora|[wnya]?amadola(?:\s+angu)?|rands?)\b",
-        r"(?:pay|worth|of|towards|bhadhara|bhadala|isa|faka|tenga|thenga|[eywn]?a?madhora|[wnya]?amadola(?:\s+angu)?)\s+(?:u-)?\$?(\d+(?:[.,]\d{1,2})?)\b",
+        r"(\d+(?:[.,]\d{1,2})?)\s*(?:usd|zig|zwg|zar|dollars?|dola|dolares|dólares|euros?|[eywn]?a?madhora|[wnya]?amadola(?:\s+angu)?|rands?)\b",
+        r"(?:pay|worth|of|towards|lipa|nunua|payer|acheter|pagar|comprar|bezahlen|kaufen|bhadhara|bhadala|isa|faka|tenga|thenga|[eywn]?a?madhora|[wnya]?amadola(?:\s+angu)?)\s+(?:u-)?\$?(\d+(?:[.,]\d{1,2})?)\b",
     ]
     for pattern in amount_patterns:
         m = re.search(pattern, lowered)
@@ -209,21 +249,21 @@ def extract_entities(
                 entities["institution_name"] = clean_inst
                 break
 
-    # 7. Payment category explicit lexical clues (EN/SN/ND)
+    # 7. Payment category explicit lexical clues (EN/SN/ND/SW/FR/PT/DE)
     if "payment_category" not in entities:
-        if any(k in lowered for k in ["school", "tuition", "levy", "yechikoro", "kuchikoro", "chikoro", "zvikoro", "yesikolo", "esikolweni", "isikolo", "izikolo", "fizi", "amafizi"]):
+        if any(k in lowered for k in ["school", "tuition", "levy", "shule", "ada ", "école", "ecole", "scolaire", "escola", "propina", "schule", "schulgeld", "schulgeb", "yechikoro", "kuchikoro", "chikoro", "zvikoro", "yesikolo", "esikolweni", "isikolo", "izikolo", "fizi", "amafizi"]):
             entities["payment_category"] = "school_fees"
-        elif any(k in lowered for k in ["rate", "council", "municipality", "kanzuru", "makanzuru", "mutero", "marates", "ikhansili", "amakhansili", "ekhansilini", "imithelo", "emithelweni", "irayithi", "masipala"]):
+        elif any(k in lowered for k in ["rate", "council", "municipality", "baraza", "manispaa", "kodi ya", "mairie", "conseil", "municipalit", "câmara", "camara", "município", "municipio", "stadtverwaltung", "gemeinde", "grundsteuer", "kanzuru", "makanzuru", "mutero", "marates", "ikhansili", "amakhansili", "ekhansilini", "imithelo", "emithelweni", "irayithi", "masipala"]):
             entities["payment_category"] = "council_rates"
-        elif any(k in lowered for k in ["wifi", "wi-fi", "internet", "fibre", "fiber", "telone", "liquid", "lquis", "zol"]):
+        elif any(k in lowered for k in ["wifi", "wi-fi", "internet", "fibre", "fiber", "wlan", "glasfaser", "intaneti", "telone", "liquid", "lquis", "zol"]):
             entities["payment_category"] = "wifi_internet"
-        elif any(k in lowered for k in ["insurance", "policy", "medical aid", "funeral", "cimas", "moonlight", "nyaradzo", "nyarazdo", "doves", "inishuwarenzi"]):
+        elif any(k in lowered for k in ["insurance", "policy", "medical aid", "funeral", "bima", "assurance", "police", "seguro", "apólice", "versicherung", "cimas", "moonlight", "nyaradzo", "nyarazdo", "doves", "inishuwarenzi"]):
             entities["payment_category"] = "insurance"
-        elif any(k in lowered for k in ["electric", "zesa", "zetdc", "power", "magetsi", "ugesi", "kagesi", "token", "itokheni"]):
+        elif any(k in lowered for k in ["electric", "zesa", "zetdc", "power", "umeme", "électricité", "electricite", "courant", "eletricidade", "energia", "strom", "magetsi", "ugesi", "kagesi", "token", "itokheni", "jeton"]):
             entities["payment_category"] = "electricity"
-        elif any(k in lowered for k in ["water", "mvura", "amanzi"]):
+        elif any(k in lowered for k in ["water", "maji", "eau", "água", "agua", "wasser", "mvura", "amanzi"]):
             entities["payment_category"] = "water"
-        elif any(k in lowered for k in ["invoice", "supplier", "merchant", "vendor", "business", "inivoisi", "invoyisi", "bhizimisi", "bhizinisi"]):
+        elif any(k in lowered for k in ["invoice", "supplier", "merchant", "vendor", "business", "ankara", "facture", "fatura", "rechnung", "inivoisi", "invoyisi", "bhizimisi", "bhizinisi"]):
             entities["payment_category"] = "business_invoice"
 
     # 8. Student name matching
@@ -245,7 +285,7 @@ def extract_entities(
 
     # 9. Payment date / schedule phrase
     date_m = re.search(
-        r"\b(\d{4}-\d{2}-\d{2}|next\s+month|next\s+week|tomorrow|today|mwedzi\s+unouya|svondo\s+rinouya|mangwana|ngenyanga\s+ezayo|ngeviki\s+elizayo|kusasa|(?:january|february|march|april|may|june|july|august|september|october|november|december|ndira|masingana)\s+\d{1,2})\b",
+        r"\b(\d{4}-\d{2}-\d{2}|next\s+month|next\s+week|tomorrow|today|mwezi\s+ujao|wiki\s+ijayo|kesho|mois\s+prochain|semaine\s+prochaine|demain|pr[oó]ximo\s+m[eê]s|amanh[aã]|n[aä]chsten\s+monat|morgen|mwedzi\s+unouya|svondo\s+rinouya|mangwana|ngenyanga\s+ezayo|ngeviki\s+elizayo|kusasa|(?:january|february|march|april|may|june|july|august|september|october|november|december|ndira|masingana)\s+\d{1,2})\b",
         lowered,
     )
     if date_m:
@@ -258,9 +298,9 @@ def extract_entities(
             break
 
     # 11. Repeat / Multi-child / Batch flags
-    if any(k in lowered for k in ["two children", "all children", "both children", "vana vaviri", "abantwana ababili", "all my outstanding", "mabhiri angu ose", "wonke amabhili", "zvikwereti zvose", "zonke izikwelede"]):
+    if any(k in lowered for k in ["two children", "all children", "both children", "watoto wawili", "deux enfants", "dois filhos", "zwei kinder", "vana vaviri", "abantwana ababili", "all my outstanding", "bili zangu zote", "toutes mes factures", "todas as minhas contas", "alle meine offenen", "mabhiri angu ose", "wonke amabhili", "zvikwereti zvose", "zonke izikwelede"]):
         entities["batch_scope"] = "multiple"
-    if any(k in lowered for k in ["again", "repeat", "same amount", "same as last", "zvakare", "futhi"]):
+    if any(k in lowered for k in ["again", "repeat", "same amount", "same as last", "tena", "encore", "novamente", "nochmal", "zvakare", "futhi"]):
         entities["repeat_last"] = True
 
     return entities

@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 
-DATASET_VERSION = "v1.2.0-synthetic"
+DATASET_VERSION = "v1.3.0-synthetic"
 
 CANONICAL_INTENTS = [
     "CHECK_BALANCE",
@@ -618,6 +618,402 @@ def _build_templates() -> list[tuple[str, str, list[str]]]:
             "Ukubhadala kwami kuphumelele yini?",
             "Hlola isimo setransaction yami",
         ]),
+    ] + _build_extended_language_templates()
+
+
+def _build_extended_language_templates() -> list[tuple[str, str, list[str]]]:
+    """Return synthetic utterances for Swahili (sw), French (fr), Portuguese (pt), and German (de)."""
+    return [
+        # CHECK_BALANCE
+        ("CHECK_BALANCE", "sw", [
+            "Angalia salio langu la ada ya shule",
+            "Angalia salio la baraza la jiji",
+            "Ninadaiwa kiasi gani na manispaa?",
+            "Angalia bili yangu ya umeme wa ZESA",
+            "Salio langu la Harare City Council ni kiasi gani?",
+            "Angalia deni langu la maji",
+        ]),
+        ("CHECK_BALANCE", "fr", [
+            "Vérifier le solde de mes frais scolaires",
+            "Vérifier mes taxes municipales",
+            "Combien dois-je à la municipalité ?",
+            "Quel est mon solde pour Harare City Council ?",
+            "Vérifier le solde de mon compteur ZESA",
+            "Combien reste-t-il à payer pour l'école ?",
+        ]),
+        ("CHECK_BALANCE", "pt", [
+            "Verificar o saldo das propinas escolares",
+            "Verificar minhas taxas municipais",
+            "Quanto devo ao conselho municipal?",
+            "Qual é o meu saldo de Harare City Council?",
+            "Verificar o saldo da minha conta ZESA",
+            "Quanto falta pagar na escola?",
+        ]),
+        ("CHECK_BALANCE", "de", [
+            "Kontostand meiner Schulgebühren prüfen",
+            "Meine Gemeindegebühren prüfen",
+            "Wie viel schulde ich der Stadtverwaltung?",
+            "Wie hoch ist mein Saldo bei Harare City Council?",
+            "Meinen ZESA Stromzählerstand prüfen",
+            "Wie viel muss ich noch für die Schule bezahlen?",
+        ]),
+        # PAY_SCHOOL_FEES
+        ("PAY_SCHOOL_FEES", "sw", [
+            "Lipa ada ya shule ya mtoto wangu",
+            "Lipa ada ya NUST $200",
+            "Nataka kulipa karo ya shule kwa EcoCash",
+            "Lipa ada ya shule UZ kwa STU-2026-001",
+            "Lipa ada ya shule kwa watoto wawili",
+            "Lipa ada ya shule MSU",
+        ]),
+        ("PAY_SCHOOL_FEES", "fr", [
+            "Payer les frais scolaires de mon enfant",
+            "Payer les frais de NUST 200 dollars",
+            "Je veux payer la scolarité via EcoCash",
+            "Payer les frais universitaires UZ pour STU-2026-001",
+            "Payer les frais de scolarité à Arundel School",
+            "Payer les frais de scolarité MSU",
+        ]),
+        ("PAY_SCHOOL_FEES", "pt", [
+            "Pagar as propinas escolares do meu filho",
+            "Pagar propinas da NUST 200 dólares",
+            "Quero pagar a escola com EcoCash",
+            "Pagar taxas escolares UZ para STU-2026-001",
+            "Pagar mensalidade escolar em Arundel School",
+            "Pagar propinas da MSU",
+        ]),
+        ("PAY_SCHOOL_FEES", "de", [
+            "Schulgebühren für mein Kind bezahlen",
+            "NUST Studiengebühren 200 Dollar bezahlen",
+            "Ich möchte das Schulgeld mit EcoCash bezahlen",
+            "UZ Schulgebühren für STU-2026-001 bezahlen",
+            "Schulgebühren an der Arundel School bezahlen",
+            "MSU Gebühren bezahlen",
+        ]),
+        # PAY_COUNCIL_RATES
+        ("PAY_COUNCIL_RATES", "sw", [
+            "Lipa kodi ya baraza la mji",
+            "Lipa baraza la Harare $50",
+            "Lipa bili ya halmashauri ya Bulawayo",
+            "Nataka kulipa kodi ya nyumba HCC-992014",
+            "Lipa baraza la Mutare kwa EcoCash",
+            "Lipa kodi ya manispaa ya Bindura",
+        ]),
+        ("PAY_COUNCIL_RATES", "fr", [
+            "Payer les taxes du conseil municipal",
+            "Payer la mairie de Harare 50 dollars",
+            "Payer les taxes de Bulawayo City Council",
+            "Je veux payer ma taxe foncière HCC-992014",
+            "Payer la municipalité de Mutare par EcoCash",
+            "Payer le conseil de Bindura",
+        ]),
+        ("PAY_COUNCIL_RATES", "pt", [
+            "Pagar taxas da câmara municipal",
+            "Pagar ao município de Harare 50 dólares",
+            "Pagar impostos do conselho de Bulawayo",
+            "Quero pagar a taxa de propriedade HCC-992014",
+            "Pagar município de Mutare por EcoCash",
+            "Pagar conselho municipal de Bindura",
+        ]),
+        ("PAY_COUNCIL_RATES", "de", [
+            "Gemeindesteuern bezahlen",
+            "Stadtverwaltung Harare 50 Dollar bezahlen",
+            "Ratsgebühren für Bulawayo bezahlen",
+            "Grundsteuer für Konto HCC-992014 bezahlen",
+            "Gemeinde Mutare mit EcoCash bezahlen",
+            "Stadtverwaltung Bindura bezahlen",
+        ]),
+        # PAY_ELECTRICITY
+        ("PAY_ELECTRICITY", "sw", [
+            "Nunua umeme wa ZESA wa $20",
+            "Lipa umeme kwa mita 14253647586",
+            "Nataka kununua tokeni ya umeme ya dola 30",
+            "Lipa ZESA",
+            "Nunua umeme wa ZESA",
+        ]),
+        ("PAY_ELECTRICITY", "fr", [
+            "Acheter de l'électricité ZESA pour 20 dollars",
+            "Payer l'électricité pour le compteur 14253647586",
+            "Je veux acheter un jeton ZESA de 30 dollars",
+            "Payer ZESA",
+            "Acheter du courant ZESA",
+        ]),
+        ("PAY_ELECTRICITY", "pt", [
+            "Comprar eletricidade ZESA no valor de 20 dólares",
+            "Pagar energia elétrica para o contador 14253647586",
+            "Quero comprar um token ZESA de 30 dólares",
+            "Pagar ZESA",
+            "Comprar energia da ZESA",
+        ]),
+        ("PAY_ELECTRICITY", "de", [
+            "ZESA Strom im Wert von 20 Dollar kaufen",
+            "Strom für Zähler 14253647586 bezahlen",
+            "Ich möchte einen ZESA Stromtoken für 30 Dollar kaufen",
+            "ZESA bezahlen",
+            "Strom bei ZESA kaufen",
+        ]),
+        # PAY_WATER
+        ("PAY_WATER", "sw", [
+            "Lipa bili yangu ya maji",
+            "Lipa maji ya Harare $25",
+            "Lipa akaunti ya maji WTR-1002",
+        ]),
+        ("PAY_WATER", "fr", [
+            "Payer ma facture d'eau",
+            "Payer l'eau de Harare 25 dollars",
+            "Régler mon compte d'eau WTR-1002",
+        ]),
+        ("PAY_WATER", "pt", [
+            "Pagar minha conta de água",
+            "Pagar água de Harare 25 dólares",
+            "Liquidar conta de água WTR-1002",
+        ]),
+        ("PAY_WATER", "de", [
+            "Meine Wasserrechnung bezahlen",
+            "Harare Wasser 25 Dollar bezahlen",
+            "Wasserkonto WTR-1002 begleichen",
+        ]),
+        # PAY_WIFI
+        ("PAY_WIFI", "sw", [
+            "Lipa bili yangu ya WiFi ya TelOne",
+            "Lipa intaneti ya Liquid Home $40",
+            "Lipa kifurushi cha ZOL WiFi",
+        ]),
+        ("PAY_WIFI", "fr", [
+            "Payer mon abonnement WiFi TelOne",
+            "Payer Internet Liquid Home 40 dollars",
+            "Régler ma facture fibre ZOL",
+        ]),
+        ("PAY_WIFI", "pt", [
+            "Pagar minha internet WiFi da TelOne",
+            "Pagar fibra Liquid Home 40 dólares",
+            "Pagar fatura WiFi da ZOL",
+        ]),
+        ("PAY_WIFI", "de", [
+            "Meine TelOne WLAN Rechnung bezahlen",
+            "Liquid Home Internet 40 Dollar bezahlen",
+            "ZOL Glasfaser Rechnung begleichen",
+        ]),
+        # PAY_INSURANCE
+        ("PAY_INSURANCE", "sw", [
+            "Lipa bima yangu ya CIMAS",
+            "Lipa sera ya Nyaradzo $25",
+            "Lipa bima ya Moonlight au Doves",
+        ]),
+        ("PAY_INSURANCE", "fr", [
+            "Payer mon assurance CIMAS",
+            "Payer ma police Nyaradzo 25 dollars",
+            "Régler mon assurance Moonlight ou Doves",
+        ]),
+        ("PAY_INSURANCE", "pt", [
+            "Pagar meu seguro CIMAS",
+            "Pagar minha apólice Nyaradzo 25 dólares",
+            "Pagar seguro funerário Moonlight ou Doves",
+        ]),
+        ("PAY_INSURANCE", "de", [
+            "Meine CIMAS Versicherung bezahlen",
+            "Meine Nyaradzo Police 25 Dollar bezahlen",
+            "Moonlight oder Doves Versicherung bezahlen",
+        ]),
+        # PAY_BUSINESS_INVOICE
+        ("PAY_BUSINESS_INVOICE", "sw", [
+            "Lipa ankara ya biashara INV-2026-881",
+            "Lipa msambazaji TechServe Solutions",
+        ]),
+        ("PAY_BUSINESS_INVOICE", "fr", [
+            "Payer la facture commerciale INV-2026-881",
+            "Payer le fournisseur TechServe Solutions",
+        ]),
+        ("PAY_BUSINESS_INVOICE", "pt", [
+            "Pagar fatura comercial INV-2026-881",
+            "Pagar ao fornecedor TechServe Solutions",
+        ]),
+        ("PAY_BUSINESS_INVOICE", "de", [
+            "Geschäftsrechnung INV-2026-881 bezahlen",
+            "Lieferanten TechServe Solutions bezahlen",
+        ]),
+        # LIST_BILLERS
+        ("LIST_BILLERS", "sw", [
+            "Orodhesha shule zote ninazoweza kulipa",
+            "Ni mabaraza gani ya miji yanayopatikana?",
+            "Onyesha kampuni za bima na WiFi",
+        ]),
+        ("LIST_BILLERS", "fr", [
+            "Lister toutes les écoles que je peux payer",
+            "Quelles municipalités sont disponibles ?",
+            "Afficher les fournisseurs WiFi et assurance",
+        ]),
+        ("LIST_BILLERS", "pt", [
+            "Listar todas as escolas que posso pagar",
+            "Quais conselhos municipais estão disponíveis?",
+            "Mostrar operadoras de WiFi e seguradoras",
+        ]),
+        ("LIST_BILLERS", "de", [
+            "Alle verfügbaren Schulen auflisten",
+            "Welche Stadtverwaltungen kann ich bezahlen?",
+            "Welche WLAN und Versicherungsanbieter gibt es?",
+        ]),
+        # VIEW_TRANSACTIONS
+        ("VIEW_TRANSACTIONS", "sw", [
+            "Onyesha miamala yangu mitano ya mwisho",
+            "Onyesha historia yangu ya malipo",
+            "Nililipa nini hivi karibuni?",
+        ]),
+        ("VIEW_TRANSACTIONS", "fr", [
+            "Afficher mes cinq dernières transactions",
+            "Voir mon historique de paiements",
+            "Qu'ai-je payé récemment ?",
+        ]),
+        ("VIEW_TRANSACTIONS", "pt", [
+            "Mostrar minhas últimas cinco transações",
+            "Ver meu histórico de pagamentos",
+            "O que paguei recentemente?",
+        ]),
+        ("VIEW_TRANSACTIONS", "de", [
+            "Zeige meine letzten fünf Transaktionen",
+            "Meinen Zahlungsverlauf anzeigen",
+            "Was habe ich kürzlich bezahlt?",
+        ]),
+        # GET_RECEIPT
+        ("GET_RECEIPT", "sw", [
+            "Nipatie risiti yangu ya mwisho",
+            "Pakua risiti yangu ya malipo",
+            "Onyesha uthibitisho wa malipo ya Nyaradzo",
+        ]),
+        ("GET_RECEIPT", "fr", [
+            "Obtenir mon dernier reçu",
+            "Télécharger mon reçu de paiement",
+            "Afficher le reçu de Nyaradzo",
+        ]),
+        ("GET_RECEIPT", "pt", [
+            "Obter meu último recibo",
+            "Baixar meu recibo de pagamento",
+            "Mostrar recibo da Nyaradzo",
+        ]),
+        ("GET_RECEIPT", "de", [
+            "Meine letzte Quittung abrufen",
+            "Zahlungsbeleg herunterladen",
+            "Quittung für Nyaradzo anzeigen",
+        ]),
+        # SCHEDULE_REMINDER
+        ("SCHEDULE_REMINDER", "sw", [
+            "Nikumbushe kulipa kodi ya baraza mwezi ujao",
+            "Weka ukumbusho wa ada ya shule mwezi ujao",
+        ]),
+        ("SCHEDULE_REMINDER", "fr", [
+            "Rappelle-moi de payer les taxes le mois prochain",
+            "Programmer un rappel pour les frais scolaires demain",
+        ]),
+        ("SCHEDULE_REMINDER", "pt", [
+            "Lembre-me de pagar as taxas no próximo mês",
+            "Agendar lembrete para propinas escolares amanhã",
+        ]),
+        ("SCHEDULE_REMINDER", "de", [
+            "Erinnere mich nächsten Monat die Gemeindesteuern zu bezahlen",
+            "Zahlungserinnerung für Schulgebühren morgen planen",
+        ]),
+        # VIEW_REMINDERS
+        ("VIEW_REMINDERS", "sw", [
+            "Onyesha vikumbusho vyangu",
+            "Nina vikumbusho gani vilivyopangwa?",
+        ]),
+        ("VIEW_REMINDERS", "fr", [
+            "Afficher mes rappels programmés",
+            "Quels sont mes rappels de paiement ?",
+        ]),
+        ("VIEW_REMINDERS", "pt", [
+            "Mostrar meus lembretes agendados",
+            "Quais são os meus lembretes de pagamento?",
+        ]),
+        ("VIEW_REMINDERS", "de", [
+            "Meine geplanten Erinnerungen anzeigen",
+            "Welche Zahlungserinnerungen habe ich?",
+        ]),
+        # VIEW_OUTSTANDING_BILLS
+        ("VIEW_OUTSTANDING_BILLS", "sw", [
+            "Nionyeshe bili zangu zote ambazo hazijalipwa",
+            "Nina bili zipi ambazo sijamaliza kulipa?",
+        ]),
+        ("VIEW_OUTSTANDING_BILLS", "fr", [
+            "Afficher toutes mes factures impayées",
+            "Quelles sont toutes mes factures en attente ?",
+        ]),
+        ("VIEW_OUTSTANDING_BILLS", "pt", [
+            "Mostrar todas as minhas contas pendentes",
+            "Quais são todas as minhas faturas em aberto?",
+        ]),
+        ("VIEW_OUTSTANDING_BILLS", "de", [
+            "Alle meine offenen Rechnungen anzeigen",
+            "Welche unbezahlten Rechnungen habe ich?",
+        ]),
+        # CANCEL_PAYMENT_REQUEST
+        ("CANCEL_PAYMENT_REQUEST", "sw", [
+            "Ghairi ombi hili la malipo",
+            "Simamisha malipo haya sasa",
+        ]),
+        ("CANCEL_PAYMENT_REQUEST", "fr", [
+            "Annuler cette demande de paiement",
+            "Annuler le paiement en cours",
+        ]),
+        ("CANCEL_PAYMENT_REQUEST", "pt", [
+            "Cancelar este pedido de pagamento",
+            "Cancelar o pagamento pendente",
+        ]),
+        ("CANCEL_PAYMENT_REQUEST", "de", [
+            "Diese Zahlungsanforderung abbrechen",
+            "Ausstehende Zahlung stornieren",
+        ]),
+        # PAY_PARTIAL_AMOUNT
+        ("PAY_PARTIAL_AMOUNT", "sw", [
+            "Lipa dola 50 pekee",
+            "Lipa $100 kuelekea ada yangu ya shule",
+        ]),
+        ("PAY_PARTIAL_AMOUNT", "fr", [
+            "Payer 50 dollars seulement",
+            "Payer 100 dollars pour mes frais scolaires",
+        ]),
+        ("PAY_PARTIAL_AMOUNT", "pt", [
+            "Pagar apenas 50 dólares",
+            "Pagar 100 dólares para as propinas escolares",
+        ]),
+        ("PAY_PARTIAL_AMOUNT", "de", [
+            "Nur 50 Dollar bezahlen",
+            "100 Dollar auf meine Schulgebühren anzahlen",
+        ]),
+        # PAY_FULL_AMOUNT
+        ("PAY_FULL_AMOUNT", "sw", [
+            "Lipa bili zangu zote kikamilifu",
+            "Lipa kiasi chote sasa",
+        ]),
+        ("PAY_FULL_AMOUNT", "fr", [
+            "Payer toutes mes factures en totalité",
+            "Régler le montant total maintenant",
+        ]),
+        ("PAY_FULL_AMOUNT", "pt", [
+            "Pagar todas as minhas contas por completo",
+            "Liquidar o valor total agora",
+        ]),
+        ("PAY_FULL_AMOUNT", "de", [
+            "Alle offenen Rechnungen vollständig bezahlen",
+            "Den gesamten Betrag jetzt begleichen",
+        ]),
+        # CHECK_PAYMENT_STATUS
+        ("CHECK_PAYMENT_STATUS", "sw", [
+            "Angalia hali ya muamala SHN-20261218-001",
+            "Je, malipo yangu yamefanikiwa?",
+        ]),
+        ("CHECK_PAYMENT_STATUS", "fr", [
+            "Vérifier le statut de la transaction SHN-20261218-001",
+            "Mon paiement a-t-il réussi ?",
+        ]),
+        ("CHECK_PAYMENT_STATUS", "pt", [
+            "Verificar o status da transação SHN-20261218-001",
+            "Meu pagamento foi aprovado?",
+        ]),
+        ("CHECK_PAYMENT_STATUS", "de", [
+            "Status der Transaktion SHN-20261218-001 prüfen",
+            "Wurde meine Zahlung erfolgreich ausgeführt?",
+        ]),
     ]
 
 
@@ -651,7 +1047,7 @@ def generate_dataset(output_dir: Path | None = None) -> dict[str, Any]:
         "version_tag": DATASET_VERSION,
         "source_type": "synthetic",
         "is_synthetic": True,
-        "languages": ["en", "sn", "nd"],
+        "languages": ["en", "sn", "nd", "sw", "fr", "pt", "de"],
         "intents": CANONICAL_INTENTS,
         "sample_count": len(records),
         "file_path": str(out_file),

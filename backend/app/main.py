@@ -7,6 +7,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Query, Response, WebSocket
 from fastapi.middleware.cors import CORSMiddleware
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
+from sqlalchemy import inspect, text
 
 from app.api.v1 import admin, ai_voice, auth, payments, portals
 from app.core.config import get_settings
@@ -16,11 +17,23 @@ import app.models  # noqa: F401
 from app.seed import seed_sandbox_data
 
 
+def _ensure_schema_columns() -> None:
+    """Idempotently add backward-compatible columns (e.g. users.username) to existing SQLite DBs."""
+    inspector = inspect(engine)
+    if "users" in inspector.get_table_names():
+        cols = {c["name"] for c in inspector.get_columns("users")}
+        if "username" not in cols:
+            with engine.begin() as conn:
+                conn.execute(text("ALTER TABLE users ADD COLUMN username VARCHAR(64)"))
+                conn.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS ix_users_username ON users (username)"))
+
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     settings = get_settings()
     configure_logging("DEBUG" if settings.debug else "INFO")
     Base.metadata.create_all(bind=engine)
+    _ensure_schema_columns()
     if settings.environment in ("local", "uat") and settings.sandbox_mode:
         db = SessionLocal()
         try:

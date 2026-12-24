@@ -5,7 +5,7 @@ import { AlertTriangle, CheckCircle2, ShieldAlert, Users } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 
 export default function HQAdminPortalPage() {
-  const [email, setEmail] = useState("hq.admin@shawn.local");
+  const [email, setEmail] = useState("hq.admin");
   const [password, setPassword] = useState("ShawnHQAdmin2026!");
   const [token, setToken] = useState("");
   const [dashboard, setDashboard] = useState<Record<string, unknown> | null>(null);
@@ -36,7 +36,7 @@ export default function HQAdminPortalPage() {
     try {
       const res = await apiFetch<{ access_token: string }>("/api/v1/auth/login", {
         method: "POST",
-        body: JSON.stringify({ email, password, platform: "web_hq" }),
+        body: JSON.stringify({ identifier: email, password, platform: "web_hq" }),
       });
       setToken(res.access_token);
       await loadHQ(res.access_token);
@@ -68,8 +68,9 @@ export default function HQAdminPortalPage() {
         </h1>
         <form onSubmit={loginHQ} className="space-y-3">
           <input
-            type="email"
+            type="text"
             required
+            placeholder="Username or email (e.g. hq.admin)"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             className="w-full rounded-xl border border-emerald-800 bg-[#061311] px-3 py-2 text-sm text-white"
@@ -86,8 +87,8 @@ export default function HQAdminPortalPage() {
           </button>
         </form>
         <div className="text-xs text-slate-400 space-y-1">
-          <div>Maker Admin: <span className="text-emerald-300">hq.admin@shawn.local</span> / ShawnHQAdmin2026!</div>
-          <div>Checker Admin: <span className="text-emerald-300">hq.checker@shawn.local</span> / ShawnHQChecker2026!</div>
+          <div>Maker Admin: <span className="text-emerald-300">hq.admin</span> (or hq.admin@shawn.local) / ShawnHQAdmin2026!</div>
+          <div>Checker Admin: <span className="text-emerald-300">hq.checker</span> (or hq.checker@shawn.local) / ShawnHQChecker2026!</div>
         </div>
         {msg && <p className="text-xs text-rose-400">{msg}</p>}
       </div>

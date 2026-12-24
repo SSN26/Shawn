@@ -1,12 +1,16 @@
 {
   "dataset_name": "shawn_multilingual_payment_intents",
-  "version_tag": "v1.2.0-synthetic",
+  "version_tag": "v1.3.0-synthetic",
   "source_type": "synthetic",
   "is_synthetic": true,
   "languages": [
     "en",
     "sn",
-    "nd"
+    "nd",
+    "sw",
+    "fr",
+    "pt",
+    "de"
   ],
   "intents": [
     "CHECK_BALANCE",
@@ -28,7 +32,7 @@
     "PAY_FULL_AMOUNT",
     "CHECK_PAYMENT_STATUS"
   ],
-  "sample_count": 453,
-  "file_path": "C:\\Users\\nmoyo\\.gemini\\antigravity-ide\\scratch\\schoolenrol-saas\\Shawn\\ml\\datasets\\synthetic\\shawn_intents_v1.2.0-synthetic.jsonl",
-  "checksum_sha256": "851bc8b8c7de5a4013041b1f00e979e3d80bb971b46b403966b9622dda058642"
+  "sample_count": 681,
+  "file_path": "C:\\Users\\nmoyo\\.gemini\\antigravity-ide\\scratch\\schoolenrol-saas\\Shawn\\ml\\datasets\\synthetic\\shawn_intents_v1.3.0-synthetic.jsonl",
+  "checksum_sha256": "dc55f5bff477c75cfae291c024997816f7161a42ed9e71d96651d0d7c644e833"
 }

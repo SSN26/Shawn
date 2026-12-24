@@ -64,6 +64,54 @@ LOCALIZED_CLARIFICATIONS: dict[str, dict[str, str]] = {
         "payment_category": "Ngikukhumbuze ngaliphi ibhili (imali yesikolo, ikhansili, ugesi, noma amanzi)?",
         "payment_date": "Ngikukhumbuze nini (isibonelo ngenyanga ezayo noma 2027-01-15)?",
     },
+    "sw": {
+        "ambiguous": "Ninataka kuhakikisha ninakusaidia ipasavyo. Tafadhali fafanua kama unataka kuangalia salio, kulipa bili, kuona miamala, au kuweka ukumbusho.",
+        "meter_number": "Tafadhali weka nambari yako ya mita ya umeme (kwa mfano 14253647586).",
+        "amount": "Ungependa kulipa kiasi gani, na kwa sarafu ipi (USD au ZiG)?",
+        "student_or_institution": "Ni mwanafunzi au shule ipi unayotaka kulipia ada?",
+        "municipality_or_property": "Ni baraza la mji au nambari ya akaunti ya mali ipi unayotaka kulipa?",
+        "account_or_institution": "Ni nambari ya akaunti ya maji ipi niikague?",
+        "invoice_or_institution": "Ni biashara au nambari ya ankara ipi (mfano INV-2026-881) unayotaka kulipa?",
+        "payment_category_or_active_bill": "Malipo haya ya sehemu yaende kwa bili au taasisi ipi?",
+        "payment_category": "Nikukumbushe kuhusu bili ipi (ada ya shule, kodi ya baraza, umeme, au maji)?",
+        "payment_date": "Nikukumbushe lini (kwa mfano mwezi ujao au 2027-01-15)?",
+    },
+    "fr": {
+        "ambiguous": "Je veux m'assurer de bien vous aider. Précisez si vous souhaitez vérifier un solde, payer une facture, voir vos transactions ou définir un rappel.",
+        "meter_number": "Veuillez fournir votre numéro de compteur électrique (par exemple 14253647586).",
+        "amount": "Combien souhaitez-vous payer, et dans quelle devise (USD ou ZiG) ?",
+        "student_or_institution": "Pour quel étudiant ou quelle école souhaitez-vous payer les frais ?",
+        "municipality_or_property": "Quelle municipalité ou quel numéro de compte souhaitez-vous payer ?",
+        "account_or_institution": "Quel numéro de compte d'eau dois-je vérifier ?",
+        "invoice_or_institution": "Quelle entreprise ou quel numéro de facture (ex. INV-2026-881) souhaitez-vous payer ?",
+        "payment_category_or_active_bill": "À quelle facture ou institution ce paiement partiel est-il destiné ?",
+        "payment_category": "Pour quelle facture dois-je vous rappeler (frais scolaires, taxes municipales, électricité ou eau) ?",
+        "payment_date": "Quand dois-je vous le rappeler (par exemple le mois prochain ou 2027-01-15) ?",
+    },
+    "pt": {
+        "ambiguous": "Quero garantir que o ajudo corretamente. Pode esclarecer se deseja verificar saldo, pagar uma conta, ver transações ou definir um lembrete?",
+        "meter_number": "Por favor, informe o número do seu contador de eletricidade (por exemplo 14253647586).",
+        "amount": "Quanto gostaria de pagar e em que moeda (USD ou ZiG)?",
+        "student_or_institution": "Para qual aluno ou escola gostaria de pagar as propinas?",
+        "municipality_or_property": "Qual câmara municipal ou número de conta gostaria de pagar?",
+        "account_or_institution": "Qual número de conta de água devo verificar?",
+        "invoice_or_institution": "Qual empresa ou número de fatura (ex. INV-2026-881) deseja pagar?",
+        "payment_category_or_active_bill": "A que conta ou instituição se destina este pagamento parcial?",
+        "payment_category": "Sobre qual conta devo lembrá-lo (propinas escolares, taxas municipais, eletricidade ou água)?",
+        "payment_date": "Quando devo lembrá-lo (por exemplo no próximo mês ou 2027-01-15)?",
+    },
+    "de": {
+        "ambiguous": "Ich möchte Ihnen genau helfen. Bitte geben Sie an, ob Sie einen Kontostand prüfen, eine Rechnung bezahlen, Transaktionen ansehen oder eine Erinnerung setzen möchten.",
+        "meter_number": "Bitte geben Sie Ihre Stromzählernummer an (zum Beispiel 14253647586).",
+        "amount": "Wie viel möchten Sie bezahlen und in welcher Währung (USD oder ZiG)?",
+        "student_or_institution": "Für welchen Schüler oder welche Schule möchten Sie die Gebühren bezahlen?",
+        "municipality_or_property": "Welche Stadtverwaltung oder Kontonummer möchten Sie bezahlen?",
+        "account_or_institution": "Welche Wasserkontonummer soll ich prüfen?",
+        "invoice_or_institution": "Welches Unternehmen oder welche Rechnungsnummer (z. B. INV-2026-881) möchten Sie bezahlen?",
+        "payment_category_or_active_bill": "Für welche Rechnung oder Institution ist diese Teilzahlung bestimmt?",
+        "payment_category": "An welche Rechnung soll ich Sie erinnern (Schulgebühren, Gemeindegebühren, Strom oder Wasser)?",
+        "payment_date": "Wann soll ich Sie erinnern (z. B. nächsten Monat oder 2027-01-15)?",
+    },
 }
 
 
@@ -152,12 +200,24 @@ class ShawnNLUEngine:
 
         # Guard against initiating a payment when user clearly asked a balance/list/reminder inquiry without a pay/buy verb
         low_text = cleaned.lower()
-        has_list_cue = any(k in low_text for k in ("list ", "which ", "what bills can", "supported", "pick a ", "zvikoro zvose", "makanzuru ose", "makambani", "izikolo ezikhona", "amakhansili", "izinkampani"))
-        has_reminder_view_cue = any(k in low_text for k in ("my reminders", "scheduled reminders", "what reminders", "mayeuchidzo angu", "mareminders", "izikhumbuzo zami"))
+        has_list_cue = any(k in low_text for k in (
+            "list ", "which ", "what bills can", "supported", "pick a ",
+            "orodhesha", "lister", "quelles ", "listar", "quais ", "auflisten", "welche ",
+            "zvikoro zvose", "makanzuru ose", "makambani", "izikolo ezikhona", "amakhansili", "izinkampani",
+        ))
+        has_reminder_view_cue = any(k in low_text for k in (
+            "my reminders", "scheduled reminders", "what reminders",
+            "vikumbusho vyangu", "mes rappels", "meus lembretes", "meine erinnerungen", "zahlungs-erinnerungen", "zahlungserinnerungen",
+            "mayeuchidzo angu", "mareminders", "izikhumbuzo zami",
+        ))
         has_inquiry_cue = any(
             k in low_text
             for k in (
                 "check ", "how much", "what is my", "what do i owe", "show ", "list ",
+                "angalia", "kiasi gani", "ninadaiwa", "nionyeshe", "onyesha",
+                "vérifier", "verifier", "combien", "afficher", "voir ",
+                "verificar", "quanto", "mostrar",
+                "prüfen", "pruefen", "wie viel", "anzeigen", "zeige",
                 "tarisa", "checka", "ndiratidze", "ratidza", "ndiudze", "ndinokwereta", "yakawanda sei", "marii",
                 "hlola", "ngikhombise", "ngibonise", "bonisa", "ngitshela", "ngikweleda", "malini", "yimalini",
             )
@@ -166,12 +226,16 @@ class ShawnNLUEngine:
             k in low_text
             for k in (
                 "pay ", "buy ", "purchase", "settle", "clear ",
+                "lipa ", "kulipa", "nunua", "kununua",
+                "payer", "acheter", "régler", "regler",
+                "pagar", "comprar", "liquidar",
+                "bezahlen", "zahlen", "kaufen", "begleichen",
                 "bhadhara", "ndibhadharire", "tenga", "nditengere", "isa ",
                 "bhadala", "ngibhadalele", "thenga", "ngithengele", "faka ",
             )
         )
-        has_receipt_cue = any(k in low_text for k in ("receipt", "risiti", "irisithi", "proof of payment", "humbowo", "ubufakazi"))
-        has_history_cue = any(k in low_text for k in ("transactions", "payment history", "what did i pay", "mabhadharo", "nhoroondo", "umlando"))
+        has_receipt_cue = any(k in low_text for k in ("receipt", "risiti", "irisithi", "reçu", "recu", "recibo", "quittung", "beleg", "proof of payment", "humbowo", "ubufakazi"))
+        has_history_cue = any(k in low_text for k in ("transactions", "payment history", "what did i pay", "miamala", "historia", "historique", "transações", "transacoes", "histórico", "zahlungsverlauf", "transaktionen", "mabhadharo", "nhoroondo", "umlando"))
         if has_receipt_cue and not has_pay_verb:
             intent = "GET_RECEIPT"
             confidence = max(confidence, 0.80)
@@ -188,7 +252,7 @@ class ShawnNLUEngine:
             intent = "CANCEL_PAYMENT_REQUEST"
             confidence = max(confidence, 0.86)
         elif has_inquiry_cue and not has_pay_verb and intent.startswith("PAY_"):
-            if any(k in low_text for k in ("all ", "bills", "ose", "mabhiri", "zvikwereti", "wonke", "zonke", "amabhili", "izikwelede")):
+            if any(k in low_text for k in ("all ", "bills", "zote", "toutes", "todas", "alle ", "ose", "mabhiri", "zvikwereti", "wonke", "zonke", "amabhili", "izikwelede")):
                 intent = "VIEW_OUTSTANDING_BILLS"
             else:
                 intent = "CHECK_BALANCE"

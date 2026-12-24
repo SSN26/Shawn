@@ -86,11 +86,11 @@ class VoskSTTEngine:
         final_transcript = hint if hint else transcript
         if not final_transcript and not vad.is_speech:
             confidence = 0.0
-        elif not hint and transcript and words:
-            word_confs = [float(w.get("conf", 0.75)) for w in words]
+        elif not hint and transcript:
+            word_confs = [float(w.get("conf", 0.78)) for w in words] if words else [0.78]
             avg_word_conf = sum(word_confs) / len(word_confs)
             snr_factor = min(1.0, max(0.35, vad.snr_db_estimate / 28.0)) if vad.is_speech else 0.7
-            confidence = round(min(0.98, max(0.45, 0.65 * avg_word_conf + 0.35 * snr_factor)), 4)
+            confidence = round(min(0.98, max(0.55, 0.65 * avg_word_conf + 0.35 * snr_factor)), 4)
         elif final_transcript:
             snr_factor = min(1.0, max(0.35, vad.snr_db_estimate / 28.0)) if vad.is_speech else 0.72
             confidence = round(min(0.98, 0.55 + 0.43 * snr_factor), 4)

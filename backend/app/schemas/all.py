@@ -6,17 +6,18 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Any
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 
 class RegisterRequest(BaseModel):
     email: str
+    username: str | None = Field(default=None, min_length=3, max_length=64, pattern="^[a-zA-Z0-9._-]+$")
     phone_number: str
-    password: str = Field(min_length=8)
+    password: str | None = Field(default=None, min_length=8)
     first_name: str = Field(min_length=1, max_length=100)
     last_name: str = Field(min_length=1, max_length=100)
     pin: str = Field(min_length=4, max_length=6)
-    preferred_language: str = Field(default="en", pattern="^(en|sn|nd)$")
+    preferred_language: str = Field(default="en", pattern="^(en|sn|nd|sw|fr|pt|de)$")
     consent_ai_training: bool = False
 
     @field_validator("pin")
@@ -28,11 +29,24 @@ class RegisterRequest(BaseModel):
 
 
 class LoginRequest(BaseModel):
-    email: str
-    password: str
+    identifier: str | None = None
+    username: str | None = None
+    phone_number: str | None = None
+    email: str | None = None
+    pin: str | None = None
+    password: str | None = None
     device_fingerprint: str | None = None
     device_name: str | None = None
     platform: str = "web"
+
+    @model_validator(mode="after")
+    def validate_login_identifier(self) -> "LoginRequest":
+        raw_id = (self.identifier or self.username or self.phone_number or self.email or "").strip()
+        if not raw_id:
+            raise ValueError("Provide a username, phone number, or email address to sign in.")
+        if not (self.pin or self.password):
+            raise ValueError("Provide your PIN or password to sign in.")
+        return self
 
 
 class TokenResponse(BaseModel):

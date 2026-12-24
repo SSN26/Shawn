@@ -54,28 +54,36 @@ def encode_pcm16_to_wav(pcm: np.ndarray, sample_rate: int = 16000) -> bytes:
 
 
 def suppress_background_noise(pcm: np.ndarray, sample_rate: int = 16000) -> np.ndarray:
-    """Apply DC removal, first-order high-pass pre-emphasis, and spectral noise gating."""
+    """Apply DC removal, vectorized high-pass filter, gentle AGC normalization, and soft noise gating."""
     if pcm.size == 0:
         return pcm
     signal = pcm.astype(np.float32)
-    # Remove DC offset
     signal = signal - np.mean(signal)
-    # Simple high-pass filter to attenuate low-frequency hum (< ~80 Hz)
-    alpha = 0.96
-    filtered = np.empty_like(signal)
-    filtered[0] = signal[0]
-    for i in range(1, len(signal)):
-        filtered[i] = alpha * (filtered[i - 1] + signal[i] - signal[i - 1])
 
-    # Frame-wise spectral gating against lowest-15% noise floor
+    # Vectorized first-order high-pass filter via scipy (attenuates <80 Hz hum quickly)
+    try:
+        from scipy.signal import lfilter
+
+        alpha = 0.96
+        filtered = lfilter([alpha, -alpha], [1.0, -alpha], signal).astype(np.float32)
+    except Exception:
+        filtered = signal
+
+    # Automatic Gain Control (AGC) boost for quiet laptop/headset mics without amplifying pure silence
+    peak = float(np.max(np.abs(filtered))) if filtered.size > 0 else 0.0
+    if 140.0 < peak < 9000.0:
+        boost = min(12.0, 12000.0 / peak)
+        filtered = filtered * boost
+
+    # Soft frame-wise spectral gating against lowest-15% noise floor (never crushing faint speech)
     frame_size = max(160, int(sample_rate * 0.02))
     n_frames = max(1, len(filtered) // frame_size)
     if n_frames >= 4:
         trimmed = filtered[: n_frames * frame_size].reshape(n_frames, frame_size)
         frame_rms = np.sqrt(np.mean(trimmed**2, axis=1))
         noise_floor = float(np.percentile(frame_rms, 15))
-        gate_threshold = max(noise_floor * 1.45, 80.0)
-        gain = np.where(frame_rms >= gate_threshold, 1.0, 0.15).astype(np.float32)
+        gate_threshold = max(noise_floor * 1.35, 30.0)
+        gain = np.where(frame_rms >= gate_threshold, 1.0, 0.35).astype(np.float32)
         gated = (trimmed * gain[:, None]).reshape(-1)
         remainder = filtered[n_frames * frame_size :]
         out = np.concatenate([gated, remainder * 0.5])
@@ -84,7 +92,7 @@ def suppress_background_noise(pcm: np.ndarray, sample_rate: int = 16000) -> np.n
     return np.clip(out, -32768, 32767).astype(np.int16)
 
 
-def analyze_vad(pcm: np.ndarray, sample_rate: int = 16000, energy_threshold: float = 220.0) -> VADResult:
+def analyze_vad(pcm: np.ndarray, sample_rate: int = 16000, energy_threshold: float = 120.0) -> VADResult:
     """Run frame-level Voice Activity Detection (energy + zero-crossing rate)."""
     if pcm.size == 0:
         return VADResult(

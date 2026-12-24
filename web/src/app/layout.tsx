@@ -18,26 +18,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <Link href="/" className="hover:opacity-95 transition">
               <ShawnLogo size="md" showSubtitle />
             </Link>
-            <nav className="flex items-center gap-2 sm:gap-4 text-sm font-medium">
-              <Link
-                href="/"
-                className="rounded-lg px-3 py-1.5 text-slate-200 hover:bg-emerald-900/40 hover:text-emerald-300 transition"
-              >
-                Citizen App
-              </Link>
-              <Link
-                href="/portals"
-                className="rounded-lg px-3 py-1.5 text-slate-200 hover:bg-emerald-900/40 hover:text-emerald-300 transition"
-              >
-                Institution Portals
-              </Link>
-              <Link
-                href="/admin"
-                className="rounded-lg px-3 py-1.5 text-amber-300 hover:bg-amber-900/30 transition"
-              >
-                HQ Admin
-              </Link>
-            </nav>
           </div>
         </header>
         <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6">{children}</main>

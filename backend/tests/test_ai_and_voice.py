@@ -425,3 +425,107 @@ def test_spoken_nlu_normalization_and_real_vosk_stt_without_hint(client):
         assert vd["intent"] in ("CHECK_BALANCE", "VIEW_OUTSTANDING_BILLS")
         assert vd["voice_biometrics_sufficient_for_payment"] is False
 
+
+def test_username_login_and_swahili_french_portuguese_german_flows(client):
+    # 1. Seeded citizen login via username + new registration with username
+    login_seeded = client.post(
+        "/api/v1/auth/login",
+        json={"identifier": "tendai.moyo", "password": "ShawnCitizen2026!"},
+    )
+    assert login_seeded.status_code == 200, login_seeded.text
+    assert login_seeded.json()["user"]["username"] == "tendai.moyo"
+
+    reg = client.post(
+        "/api/v1/auth/register",
+        json={
+            "email": "amina.kweli@shawn.local",
+            "username": "amina_kweli",
+            "phone_number": "+263779991122",
+            "password": "ShawnPassword2026!",
+            "first_name": "Amina",
+            "last_name": "Kweli",
+            "pin": "5678",
+            "preferred_language": "sw",
+        },
+    )
+    assert reg.status_code == 201, reg.text
+    assert reg.json()["user"]["username"] == "amina_kweli"
+
+    login_new = client.post(
+        "/api/v1/auth/login",
+        json={"username": "amina_kweli", "password": "ShawnPassword2026!"},
+    )
+    assert login_new.status_code == 200, login_new.text
+
+    headers = {"Authorization": f"Bearer {login_seeded.json()['access_token']}"}
+
+    # 2. Swahili (sw)
+    sw1 = client.post("/api/v1/ai/chat", headers=headers, json={"message": "Lipa baraza la Harare dola 30", "language": "sw"}).json()
+    assert sw1["language"] == "sw"
+    assert sw1["workflow_state"] == "AWAITING_AUTHORIZATION"
+    assert "Muhtasari wako" in sw1["reply"] or "Harare" in sw1["reply"]
+    sw_cancel = client.post("/api/v1/ai/chat", headers=headers, json={"message": "Ghairi", "conversation_id": sw1["conversation_id"], "language": "sw"}).json()
+    assert sw_cancel["workflow_state"] == "CANCELLED"
+
+    # 3. French (fr)
+    fr1 = client.post("/api/v1/ai/chat", headers=headers, json={"message": "Payer la mairie de Harare 40 dollars", "language": "fr"}).json()
+    assert fr1["language"] == "fr"
+    assert fr1["workflow_state"] == "AWAITING_AUTHORIZATION"
+    assert "Votre résumé" in fr1["reply"] or "résumé de votre paiement" in fr1["reply"]
+    fr_cancel = client.post("/api/v1/ai/chat", headers=headers, json={"message": "Annuler", "conversation_id": fr1["conversation_id"], "language": "fr"}).json()
+    assert fr_cancel["workflow_state"] == "CANCELLED"
+
+    # 4. Portuguese (pt)
+    pt1 = client.post("/api/v1/ai/chat", headers=headers, json={"message": "Pagar ao município de Harare 35 dólares", "language": "pt"}).json()
+    assert pt1["language"] == "pt"
+    assert pt1["workflow_state"] == "AWAITING_AUTHORIZATION"
+    assert "resumo do seu pagamento" in pt1["reply"]
+    pt_cancel = client.post("/api/v1/ai/chat", headers=headers, json={"message": "Cancelar", "conversation_id": pt1["conversation_id"], "language": "pt"}).json()
+    assert pt_cancel["workflow_state"] == "CANCELLED"
+
+    # 5. German (de)
+    de1 = client.post("/api/v1/ai/chat", headers=headers, json={"message": "Stadtverwaltung Harare 45 Dollar bezahlen", "language": "de"}).json()
+    assert de1["language"] == "de"
+    assert de1["workflow_state"] == "AWAITING_AUTHORIZATION"
+    assert "Zahlungsübersicht" in de1["reply"]
+    de_cancel = client.post("/api/v1/ai/chat", headers=headers, json={"message": "Abbrechen", "conversation_id": de1["conversation_id"], "language": "de"}).json()
+    assert de_cancel["workflow_state"] == "CANCELLED"
+
+
+def test_pin_login_username_phone_quiet_vad_and_greetings(client):
+    # 1. Login by username + PIN
+    u_pin = client.post("/api/v1/auth/login", json={"identifier": "tendai.moyo", "pin": "1234"})
+    assert u_pin.status_code == 200, u_pin.text
+    assert u_pin.json()["user"]["phone_number"] == "+263771234567"
+
+    # 2. Login by international +263 and local 07 phone number + PIN
+    p1 = client.post("/api/v1/auth/login", json={"identifier": "+263771234567", "pin": "1234"})
+    assert p1.status_code == 200, p1.text
+    p2 = client.post("/api/v1/auth/login", json={"identifier": "0771234567", "pin": "1234"})
+    assert p2.status_code == 200, p2.text
+
+    # Wrong PIN fails 401
+    bad_pin = client.post("/api/v1/auth/login", json={"identifier": "0771234567", "pin": "0000"})
+    assert bad_pin.status_code == 401
+
+    # Reset failed attempts back to 0 via valid login
+    assert client.post("/api/v1/auth/login", json={"identifier": "tendai.moyo", "pin": "1234"}).status_code == 200
+
+    # 3. Greeting & help responses work across languages
+    headers = {"Authorization": f"Bearer {u_pin.json()['access_token']}"}
+    hi = client.post("/api/v1/ai/chat", headers=headers, json={"message": "Hello", "language": "en"}).json()
+    assert "$hawn Assistant" in hi["reply"]
+    sw_hi = client.post("/api/v1/ai/chat", headers=headers, json={"message": "Habari", "language": "sw"}).json()
+    assert "Habari!" in sw_hi["reply"]
+    fr_hi = client.post("/api/v1/ai/chat", headers=headers, json={"message": "Bonjour", "language": "fr"}).json()
+    assert "Bonjour !" in fr_hi["reply"]
+
+    # 4. Quiet microphone speech gets AGC boosted cleanly for VAD & Vosk
+    sr = 16000
+    t = np.linspace(0, 0.5, int(sr * 0.5), endpoint=False)
+    quiet_speech = (450 * np.sin(2 * np.pi * 240 * t)).astype(np.int16)
+    boosted = suppress_background_noise(quiet_speech, sr)
+    vad = analyze_vad(boosted, sr)
+    assert vad.is_speech is True
+    assert vad.peak_amplitude > 1000
+

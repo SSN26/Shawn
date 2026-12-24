@@ -18,6 +18,10 @@ LOW_SPEECH_CONFIDENCE_MESSAGES = {
     "en": "I could not hear that clearly due to background noise or low audio. Please repeat your request or type it.",
     "sn": "Handina kunzwa zvakajeka nekuda kweruzha. Ndapota dzokororai kana kunyora chikumbiro chenyu.",
     "nd": "Angizwanga kahle ngenxa yomsindo. Sicela uphinde isicelo sakho noma usibhale.",
+    "sw": "Sikusikia vizuri kutokana na kelele au sauti ndogo. Tafadhali rudia ombi lako au uliandike.",
+    "fr": "Je n'ai pas bien entendu en raison du bruit de fond ou d'un son faible. Veuillez répéter ou saisir votre demande.",
+    "pt": "Não consegui ouvir claramente devido ao ruído de fundo ou áudio baixo. Por favor, repita ou escreva o seu pedido.",
+    "de": "Ich konnte Sie wegen Hintergrundgeräuschen oder geringer Lautstärke nicht klar verstehen. Bitte wiederholen oder tippen Sie Ihre Anfrage.",
 }
 
 

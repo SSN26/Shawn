@@ -21,11 +21,28 @@ from app.models.institutions import (
 )
 
 
-def _vmsg(lang: str, en: str, sn: str, nd: str) -> str:
+def _vmsg(
+    lang: str,
+    en: str,
+    sn: str,
+    nd: str,
+    sw: str | None = None,
+    fr: str | None = None,
+    pt: str | None = None,
+    de: str | None = None,
+) -> str:
     if lang == "sn":
         return sn
     if lang == "nd":
         return nd
+    if lang == "sw" and sw:
+        return sw
+    if lang == "fr" and fr:
+        return fr
+    if lang == "pt" and pt:
+        return pt
+    if lang == "de" and de:
+        return de
     return en
 
 
@@ -90,6 +107,10 @@ def validate_biller_account(
                         f"Validated {student.first_name} {student.last_name} ({student.student_number}, {student.grade_or_form}) at {school.name}. Balance: {bal} {student.currency}.",
                         f"Mwana {student.first_name} {student.last_name} ({student.student_number}, {student.grade_or_form}) wepa{school.name} asimbiswa. Chikwereti: {bal} {student.currency}.",
                         f"Umfundi u-{student.first_name} {student.last_name} ({student.student_number}, {student.grade_or_form}) e-{school.name} uqinisekisiwe. Isikwelede: {bal} {student.currency}.",
+                        f"Mwanafunzi {student.first_name} {student.last_name} ({student.student_number}, {student.grade_or_form}) wa {school.name} amethibitishwa. Salio: {bal} {student.currency}.",
+                        f"Élève {student.first_name} {student.last_name} ({student.student_number}, {student.grade_or_form}) à {school.name} validé. Solde : {bal} {student.currency}.",
+                        f"Aluno {student.first_name} {student.last_name} ({student.student_number}, {student.grade_or_form}) na {school.name} validado. Saldo: {bal} {student.currency}.",
+                        f"Schüler {student.first_name} {student.last_name} ({student.student_number}, {student.grade_or_form}) an {school.name} bestätigt. Saldo: {bal} {student.currency}.",
                     ),
                 }
         if not re.fullmatch(r"[A-Z0-9-]{5,24}", cleaned) or not any(ch.isdigit() for ch in cleaned):
@@ -119,6 +140,10 @@ def validate_biller_account(
                 f"Validated student number {cleaned} for {inst_clean}. Enter the fee amount to pay.",
                 f"Nhamba yemwana {cleaned} yepa{inst_clean} yasimbiswa. Isai mari yamunoda kubhadhara.",
                 f"Inombolo yomfundi {cleaned} ye-{inst_clean} iqinisekisiwe. Faka imali ofuna ukuyibhadala.",
+                f"Nambari ya mwanafunzi {cleaned} ya {inst_clean} imethibitishwa. Weka kiasi cha ada kulipa.",
+                f"Numéro d'étudiant {cleaned} pour {inst_clean} validé. Saisissez le montant des frais à payer.",
+                f"Número de estudante {cleaned} para {inst_clean} validado. Introduza o valor a pagar.",
+                f"Schülernummer {cleaned} für {inst_clean} bestätigt. Geben Sie den zu zahlenden Betrag ein.",
             ),
         }
 
@@ -147,6 +172,10 @@ def validate_biller_account(
                         f"Validated council account {prop.account_number} ({prop.address}). Rates balance: {bal} {prop.currency}.",
                         f"Akaunti yekanzuru {prop.account_number} ({prop.address}) yasimbiswa. Chikwereti cherates: {bal} {prop.currency}.",
                         f"I-akhawunti yekhansili {prop.account_number} ({prop.address}) iqinisekisiwe. Isikwelede serayithi: {bal} {prop.currency}.",
+                        f"Akaunti ya baraza {prop.account_number} ({prop.address}) imethibitishwa. Salio la kodi: {bal} {prop.currency}.",
+                        f"Compte municipal {prop.account_number} ({prop.address}) validé. Solde des taxes : {bal} {prop.currency}.",
+                        f"Conta municipal {prop.account_number} ({prop.address}) validada. Saldo de taxas: {bal} {prop.currency}.",
+                        f"Gemeindekonto {prop.account_number} ({prop.address}) bestätigt. Gebührensaldo: {bal} {prop.currency}.",
                     ),
                 }
         if not re.fullmatch(r"[A-Z0-9-]{4,24}", cleaned) or not any(ch.isdigit() for ch in cleaned):
@@ -176,6 +205,10 @@ def validate_biller_account(
                 f"Validated council account {cleaned} for {inst_clean}. Enter the amount to pay.",
                 f"Akaunti yekanzuru {cleaned} yepa{inst_clean} yasimbiswa. Isai mari yamunoda kubhadhara.",
                 f"I-akhawunti yekhansili {cleaned} ye-{inst_clean} iqinisekisiwe. Faka imali ofuna ukuyibhadala.",
+                f"Akaunti ya baraza {cleaned} ya {inst_clean} imethibitishwa. Weka kiasi cha kulipa.",
+                f"Compte municipal {cleaned} pour {inst_clean} validé. Saisissez le montant à payer.",
+                f"Conta municipal {cleaned} para {inst_clean} validada. Introduza o valor a pagar.",
+                f"Gemeindekonto {cleaned} für {inst_clean} bestätigt. Geben Sie den Betrag ein.",
             ),
         }
 
@@ -204,6 +237,10 @@ def validate_biller_account(
                     f"Validated ZESA meter {acct.meter_number} ({acct.account_holder_name}). Enter amount to buy token.",
                     f"Mita yeZESA {acct.meter_number} ({acct.account_holder_name}) yasimbiswa. Isai mari yamunoda kutenga token.",
                     f"Imitha ye-ZESA {acct.meter_number} ({acct.account_holder_name}) iqinisekisiwe. Faka imali ofuna ukuthenga ngayo itokheni.",
+                    f"Mita ya ZESA {acct.meter_number} ({acct.account_holder_name}) imethibitishwa. Weka kiasi cha kununua tokeni.",
+                    f"Compteur ZESA {acct.meter_number} ({acct.account_holder_name}) validé. Saisissez le montant pour acheter le jeton.",
+                    f"Contador ZESA {acct.meter_number} ({acct.account_holder_name}) validado. Introduza o valor para comprar o token.",
+                    f"ZESA-Zähler {acct.meter_number} ({acct.account_holder_name}) bestätigt. Geben Sie den Betrag für das Token ein.",
                 ),
             }
         if not (re.fullmatch(r"\d{11}", cleaned) or re.fullmatch(r"MTR-[A-Z0-9-]{4,16}", cleaned)):
@@ -243,6 +280,10 @@ def validate_biller_account(
                 f"Validated ZESA meter {cleaned} ({new_acct.account_holder_name}). Enter amount to buy prepaid token.",
                 f"Mita yeZESA {cleaned} ({new_acct.account_holder_name}) yasimbiswa. Isai mari yamunoda kutenga token.",
                 f"Imitha ye-ZESA {cleaned} ({new_acct.account_holder_name}) iqinisekisiwe. Faka imali yokuthenga itokheni.",
+                f"Mita ya ZESA {cleaned} ({new_acct.account_holder_name}) imethibitishwa. Weka kiasi cha kununua tokeni.",
+                f"Compteur ZESA {cleaned} ({new_acct.account_holder_name}) validé. Saisissez le montant pour acheter un jeton.",
+                f"Contador ZESA {cleaned} ({new_acct.account_holder_name}) validado. Introduza o valor para comprar o token.",
+                f"ZESA-Zähler {cleaned} ({new_acct.account_holder_name}) bestätigt. Geben Sie den Betrag für ein Prepaid-Token ein.",
             ),
         }
 

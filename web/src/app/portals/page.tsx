@@ -6,7 +6,7 @@ import { apiFetch } from "@/lib/api";
 
 export default function InstitutionPortalsPage() {
   const [portalTab, setPortalTab] = useState<"school" | "council" | "business">("school");
-  const [email, setEmail] = useState("bursar@stgeorges.shawn.local");
+  const [email, setEmail] = useState("bursar");
   const [password, setPassword] = useState("ShawnSchool2026!");
   const [token, setToken] = useState("");
   const [data, setData] = useState<Record<string, unknown> | null>(null);
@@ -31,13 +31,13 @@ export default function InstitutionPortalsPage() {
     setData(null);
     setMessage(null);
     if (tab === "school") {
-      setEmail("bursar@stgeorges.shawn.local");
+      setEmail("bursar");
       setPassword("ShawnSchool2026!");
     } else if (tab === "council") {
-      setEmail("billing@hararecouncil.shawn.local");
+      setEmail("billing");
       setPassword("ShawnCouncil2026!");
     } else {
-      setEmail("finance@techserve.shawn.local");
+      setEmail("finance");
       setPassword("ShawnBusiness2026!");
     }
   };
@@ -53,7 +53,7 @@ export default function InstitutionPortalsPage() {
     try {
       const res = await apiFetch<{ access_token: string }>("/api/v1/auth/login", {
         method: "POST",
-        body: JSON.stringify({ email, password, platform: "web_portal" }),
+        body: JSON.stringify({ identifier: email, password, platform: "web_portal" }),
       });
       setToken(res.access_token);
       await loadPortal(res.access_token);
@@ -182,8 +182,9 @@ export default function InstitutionPortalsPage() {
         >
           <h2 className="font-bold text-white capitalize">{portalTab} Portal Sign-In</h2>
           <input
-            type="email"
+            type="text"
             required
+            placeholder="Username or email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             className="w-full rounded-xl border border-emerald-800 bg-[#061311] px-3 py-2 text-sm text-white"

@@ -43,11 +43,11 @@ def _parse_reminder_date(raw_date: str | None) -> datetime:
     if not raw_date:
         return now + timedelta(days=30)
     low = raw_date.lower()
-    if "next month" in low or "mwedzi" in low or "nyanga" in low:
+    if "next month" in low or "mwedzi" in low or "nyanga" in low or "mwezi" in low or "mois prochain" in low or "próximo mês" in low or "proximo mes" in low or "nächsten monat" in low or "naechsten monat" in low:
         return now + timedelta(days=30)
-    if "next week" in low or "svondo" in low or "viki" in low:
+    if "next week" in low or "svondo" in low or "viki" in low or "wiki" in low or "semaine prochaine" in low or "próxima semana" in low or "nächste woche" in low:
         return now + timedelta(days=7)
-    if "tomorrow" in low:
+    if "tomorrow" in low or "kesho" in low or "demain" in low or "amanhã" in low or "amanha" in low or "morgen" in low:
         return now + timedelta(days=1)
     try:
         parsed = datetime.fromisoformat(raw_date)
@@ -79,6 +79,46 @@ def _format_payment_summary_text(tx: PaymentTransaction, institution_name: str, 
             f"- Imali yesevisi: {fee} {tx.currency}\n"
             f"- Isamba esizabhadalwa: {tot} {tx.currency}\n"
             f"Sicela ufake i-PIN yakho ukuze uqinisekise lokhu kubhadala."
+        )
+    if language == "sw":
+        return (
+            f"Tafadhali kagua na uidhinishe muhtasari wako wa malipo:\n"
+            f"- Taasisi Pokeaji: {institution_name}\n"
+            f"- Akaunti / Kumbukumbu: {tx.account_reference}\n"
+            f"- Kiasi: {amt} {tx.currency}\n"
+            f"- Ada ya Muamala: {fee} {tx.currency}\n"
+            f"- Jumla ya Kulipwa: {tot} {tx.currency}\n"
+            f"Weka PIN yako ya malipo ili kuthibitisha na kukamilisha muamala huu."
+        )
+    if language == "fr":
+        return (
+            f"Veuillez vérifier et autoriser le résumé de votre paiement :\n"
+            f"- Institution bénéficiaire : {institution_name}\n"
+            f"- Compte / Référence : {tx.account_reference}\n"
+            f"- Montant : {amt} {tx.currency}\n"
+            f"- Frais de transaction : {fee} {tx.currency}\n"
+            f"- Total à payer : {tot} {tx.currency}\n"
+            f"Saisissez votre code PIN de paiement pour confirmer et exécuter cette transaction."
+        )
+    if language == "pt":
+        return (
+            f"Por favor, reveja e autorize o resumo do seu pagamento:\n"
+            f"- Instituição Beneficiária: {institution_name}\n"
+            f"- Conta / Referência: {tx.account_reference}\n"
+            f"- Valor: {amt} {tx.currency}\n"
+            f"- Taxa de Transação: {fee} {tx.currency}\n"
+            f"- Total a Pagar: {tot} {tx.currency}\n"
+            f"Introduza o seu PIN de pagamento para confirmar e executar esta transação."
+        )
+    if language == "de":
+        return (
+            f"Bitte prüfen und autorisieren Sie Ihre Zahlungsübersicht:\n"
+            f"- Empfängerinstitution: {institution_name}\n"
+            f"- Konto / Referenz: {tx.account_reference}\n"
+            f"- Betrag: {amt} {tx.currency}\n"
+            f"- Transaktionsgebühr: {fee} {tx.currency}\n"
+            f"- Gesamtbetrag: {tot} {tx.currency}\n"
+            f"Geben Sie Ihre Zahlungs-PIN ein, um diese Transaktion zu bestätigen und auszuführen."
         )
     return (
         f"Please review and authorize your payment summary:\n"
@@ -294,6 +334,21 @@ class ShawnAgentOrchestrator:
                 )
         if ctx.get("pending_transaction_id") and is_spoken_negative(raw_text) and not entities:
             intent = "CANCEL_PAYMENT_REQUEST"
+
+        # 0b. Conversational greeting / capability / help recognition across all 7 languages
+        clean_low = re.sub(r"[^\w\s]", "", raw_text.lower()).strip()
+        greeting_phrases = {
+            "hi", "hello", "hey", "hi shawn", "hello shawn", "good morning", "good afternoon",
+            "good evening", "help", "what can you do", "thank you", "thanks", "how are you",
+            "mhoro", "mhoroi", "mangwanani", "masikati", "manheru", "mazvita", "ndatenda",
+            "salibonani", "sawubona", "livukile", "ngiyabonga",
+            "habari", "hujambo", "mambo", "asante", "msaada",
+            "bonjour", "salut", "merci", "aide",
+            "ola", "olá", "bom dia", "obrigado", "ajuda",
+            "hallo", "guten tag", "danke", "hilfe",
+        }
+        if not entities and not awaiting_slot and clean_low in greeting_phrases:
+            return t_msg(lang, "greeting"), "IDLE", None, {"assistant_ready": True}
 
         # 1. Ambiguous with no entities -> ask clarification
         if nlu.is_ambiguous and not entities and not ctx.get("active_bill") and not ctx.get("awaiting_slot"):
