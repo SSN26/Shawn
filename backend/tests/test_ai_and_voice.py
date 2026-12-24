@@ -529,3 +529,24 @@ def test_pin_login_username_phone_quiet_vad_and_greetings(client):
     assert vad.is_speech is True
     assert vad.peak_amplitude > 1000
 
+    # 5. Registration supports spaced username normalization + PIN-only login + fresh dashboard endpoints
+    reg_spaces = client.post(
+        "/api/v1/auth/register",
+        json={
+            "email": " nyasha.banda@shawn.local ",
+            "username": "Nyasha Banda",
+            "phone_number": " +263778881122 ",
+            "password": "pass12",
+            "first_name": "Nyasha",
+            "last_name": "Banda",
+            "pin": "2468",
+        },
+    )
+    assert reg_spaces.status_code == 201, reg_spaces.text
+    assert reg_spaces.json()["user"]["username"] == "nyasha.banda"
+    new_tok = client.post("/api/v1/auth/login", json={"identifier": "nyasha.banda", "pin": "2468"})
+    assert new_tok.status_code == 200, new_tok.text
+    h_new = {"Authorization": f"Bearer {new_tok.json()['access_token']}"}
+    for ep in ("/api/v1/bills/outstanding", "/api/v1/bills/catalog", "/api/v1/payments/history", "/api/v1/receipts", "/api/v1/reminders", "/api/v1/auth/me"):
+        assert client.get(ep, headers=h_new).status_code == 200
+

@@ -11,20 +11,40 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 
 class RegisterRequest(BaseModel):
     email: str
-    username: str | None = Field(default=None, min_length=3, max_length=64, pattern="^[a-zA-Z0-9._-]+$")
+    username: str | None = Field(default=None, min_length=2, max_length=64, pattern="^[a-zA-Z0-9._-]+$")
     phone_number: str
-    password: str | None = Field(default=None, min_length=8)
+    password: str | None = Field(default=None, min_length=6)
     first_name: str = Field(min_length=1, max_length=100)
     last_name: str = Field(min_length=1, max_length=100)
     pin: str = Field(min_length=4, max_length=6)
     preferred_language: str = Field(default="en", pattern="^(en|sn|nd|sw|fr|pt|de)$")
     consent_ai_training: bool = False
 
+    @field_validator("email", "phone_number", "first_name", "last_name", "pin", mode="before")
+    @classmethod
+    def strip_text_fields(cls, v: Any) -> Any:
+        return v.strip() if isinstance(v, str) else v
+
+    @field_validator("username", mode="before")
+    @classmethod
+    def normalize_username(cls, v: Any) -> Any:
+        if not isinstance(v, str):
+            return v
+        cleaned = ".".join(v.strip().lower().split())
+        return cleaned or None
+
+    @field_validator("email")
+    @classmethod
+    def validate_email_basic(cls, v: str) -> str:
+        if "@" not in v or "." not in v.split("@")[-1]:
+            raise ValueError("Please enter a valid email address.")
+        return v
+
     @field_validator("pin")
     @classmethod
     def validate_pin_digits(cls, v: str) -> str:
         if not v.isdigit():
-            raise ValueError("PIN must contain only digits.")
+            raise ValueError("PIN must contain only digits (4-6 numbers).")
         return v
 
 

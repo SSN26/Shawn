@@ -4,6 +4,34 @@ export const API_BASE =
     ? `${window.location.protocol}//${window.location.hostname}:8085`
     : "http://127.0.0.1:8085");
 
+function formatApiErrorDetail(detail: unknown, fallback: string): string {
+  if (!detail) return fallback;
+  if (typeof detail === "string") return detail;
+  if (Array.isArray(detail)) {
+    const parts = detail
+      .map((item) => {
+        if (typeof item === "string") return item;
+        if (item && typeof item === "object") {
+          const obj = item as { loc?: unknown[]; msg?: unknown };
+          const field = Array.isArray(obj.loc) ? String(obj.loc[obj.loc.length - 1] ?? "") : "";
+          const msg = typeof obj.msg === "string" ? obj.msg.replace(/^Value error,\s*/i, "") : "";
+          if (field && msg) return `${field}: ${msg}`;
+          if (msg) return msg;
+        }
+        return "";
+      })
+      .filter(Boolean);
+    if (parts.length > 0) return parts.join(" • ");
+  }
+  if (typeof detail === "object") {
+    const obj = detail as { message?: unknown; error?: unknown };
+    if (typeof obj.message === "string") return obj.message;
+    if (typeof obj.error === "string") return obj.error;
+    return JSON.stringify(detail);
+  }
+  return String(detail);
+}
+
 export async function apiFetch<T>(
   path: string,
   options: RequestInit & { token?: string } = {}
@@ -22,7 +50,7 @@ export async function apiFetch<T>(
   });
   if (!res.ok) {
     const errBody = await res.json().catch(() => ({ detail: res.statusText }));
-    throw new Error(errBody.detail || `Request failed (${res.status})`);
+    throw new Error(formatApiErrorDetail(errBody?.detail, `Request failed (${res.status})`));
   }
   const contentType = res.headers.get("content-type") || "";
   if (contentType.includes("text/csv")) {

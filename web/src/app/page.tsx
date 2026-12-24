@@ -186,15 +186,15 @@ export default function CitizenDashboardPage() {
       const endpoint = authMode === "login" ? "/api/v1/auth/login" : "/api/v1/auth/register";
       const body =
         authMode === "login"
-          ? { identifier: loginIdentifier, pin: loginPin, platform: "web" }
+          ? { identifier: loginIdentifier.trim(), pin: loginPin.trim(), platform: "web" }
           : {
-              email,
+              email: email.trim(),
               username: regUsername.trim() || undefined,
-              password,
-              phone_number: phone,
-              first_name: firstName,
-              last_name: lastName,
-              pin: regPin,
+              password: password || undefined,
+              phone_number: phone.trim(),
+              first_name: firstName.trim(),
+              last_name: lastName.trim(),
+              pin: regPin.trim(),
             };
       const res = await apiFetch<{ access_token: string; user: UserInfo }>(endpoint, {
         method: "POST",
@@ -399,7 +399,8 @@ export default function CitizenDashboardPage() {
               <input
                 type="password"
                 required
-                placeholder="Password (min 8 characters)"
+                minLength={6}
+                placeholder="Password (min 6 characters)"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 className="w-full rounded-xl border border-emerald-800 bg-[#061311] px-3 py-2.5 text-sm text-white"
@@ -444,7 +445,9 @@ export default function CitizenDashboardPage() {
                 type={showRegPin ? "text" : "password"}
                 inputMode="numeric"
                 required
+                minLength={4}
                 maxLength={6}
+                pattern="[0-9]{4,6}"
                 placeholder="PIN (4-6 digits)"
                 value={regPin}
                 onChange={(e) => setRegPin(e.target.value)}
